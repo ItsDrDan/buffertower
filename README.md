@@ -2,7 +2,7 @@
 
 Arcade tower-defense game for CHEM 3A Chapter 12, with a CHEM 1B track (Henderson–Hasselbalch and buffer capacity). The CHEM 1B track goes on the Study Hub only, never Canvas.
 
-Current version: 1.0 (built 2026-12-16; not on GitHub yet)
+Current version: 1.1
 
 H₃O⁺ and OH⁻ creatures roll down a glass tube into a beaker. Keep the beaker's pH in its band. Tap a pad and answer a card to earn a tower:
 
@@ -36,4 +36,5 @@ Every wrong pick explains itself, then shows Dr. Dan's class method card (`metho
 7. a strong bot and a weak bot (random pads, no refills) that play every level over 20 seeds; the strong bot must win at least 16
 
 ## Versions
+- v1.1 (2026-12-16): painted art from ART-BRIEF.md, 8 of 29 pictures (logo, share.jpg with link-preview tags, mode tiles, Bea and the Buffer Twins on lesson cards, Hydro on an acidic loss). Only pictures listed in `HAVE` are loaded, so missing ones cause no 404s.
 - v1.0 (2026-12-16): first build. Tested in the built-in browser (1280 px and 375 px) and with real taps in the iPhone 17 simulator.

@@ -1,6 +1,6 @@
 # Buffer Tower Defense art brief
 
-**Status (2026-12-16): no pictures yet.** The game works without any of them. It draws its own logo (SVG), towers, creatures and beaker on the canvas, and shows emoji on badges and mode tiles. When a picture arrives, I'll wire it in, and a missing picture keeps the current look.
+**Status (2026-12-16): 8 of 29 pictures are in (v1.1).** Claude made them in ChatGPT on Dr. Dan's account: logo, share picture, Bea, Hydro, the Buffer Twins and the 3 mode tiles. ChatGPT then hit the account's daily image limit ("try again tomorrow after 1:46 PM"). **Still to make: Oxy, the 4 cutscenes and the 16 badges.** For the badges, one 4 by 4 sheet works; Claude cuts it apart. The game shows only the pictures named in `HAVE` (top of the script in index.html). Add a picture's name there when its file goes into `assets/`.
 
 **29 pictures in all:**
 - A. Logo and share picture: 2
