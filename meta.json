@@ -1,0 +1,48 @@
+{
+  "title": "Buffer Tower Defense: Acids, Bases & Buffers — ItsDrDan",
+  "author": "Dr. Dan (ItsDrDan)",
+  "course": "CHEM 3A, plus a CHEM 1B track (Study Hub only)",
+  "chapters": {
+    "CHEM 3A": "Chapter 12 (acids and bases: strong vs weak, pH and pOH, neutralization, what a buffer is)",
+    "CHEM 1B": "Buffers: Henderson–Hasselbalch and buffer capacity (OpenStax Chemistry 2e 14.6)"
+  },
+  "description": "Arcade tower-defense game on acids, bases, pH and buffers, phone first. H₃O⁺ and OH⁻ creatures roll down a glass tube into a beaker; the beaker's pH must stay in a band. Tap a pad to build a tower, and earn it by answering a card: 🟠 acid towers (a weak acid) catch OH⁻ (HA + OH⁻ → A⁻ + H₂O), 🟢 base towers (its conjugate base) catch H₃O⁺, 🟣 buffer towers (a weak acid with its own conjugate base) catch both. Every catch flips one slot HA ⇄ A⁻, so a tower runs dry: that is buffer capacity, and a refill card fixes it. 💥 Blasts are a strong acid or base: a one-shot that cancels creatures mole for mole, and anything left over goes into the beaker. The beaker pH comes from the full charge balance (exact, not the 5% shortcut), so leaks move plain water fast and a buffered beaker slowly. Every wrong pick explains itself (strong-acid list, two bases, not a conjugate pair, spectator ions, pOH vs pH, sign slips, upside-down ratio, decimal places for pH sig figs) and shows Dr. Dan's class method card. 🧪 Lab checks between waves need a pH calculation (pH from [H₃O⁺], [H₃O⁺] from pH, pOH, strong-acid pH); in CHEM 1B they are Henderson–Hasselbalch questions, and each 1B level starts by setting up the beaker: pick a pair with pKa within 1 of the target pH, then type the ratio [A⁻]/[HA] = 10^(pH − pKa). Modes: Buffer School (Learn: 7 CHEM 3A lessons, 5 CHEM 1B lessons), Siege Levels (Practice: 12 CHEM 3A and 10 CHEM 1B levels with goals and 3 stars; vinegar, formic acid, phosphate, carbonate, ammonia, blood at pH 7.35–7.45), Endless Siege (Test yourself: no hints or Show, and a wrong first try loses that build). Ka values from OpenStax Chemistry 2e Appendices H and I; HH answers are only used where HH agrees with the exact solver within 0.01. XP, 16 badges, matched ItsDrDan videos from Proton Swap!, shared calculator, Present to class. Deep links: ?course=3A|1B, ?mode=learn|siege|endless, &level=N, ?mute=1.",
+  "tags": [
+    "arcade",
+    "tower defense",
+    "CHEM 3A",
+    "CHEM 1B",
+    "chemistry",
+    "acids and bases",
+    "strong vs weak acids",
+    "conjugate acid-base pairs",
+    "pH",
+    "pOH",
+    "neutralization",
+    "buffers",
+    "buffer capacity",
+    "Henderson-Hasselbalch",
+    "pKa",
+    "blood buffer",
+    "canvas game"
+  ],
+  "version": "1.0",
+  "status": "working",
+  "provides": [
+    {
+      "what": "Buffer and pH card makers with a real reason behind every wrong choice: weak acid / conjugate base pickers, conjugate-pair checker (isConjPair: differ by exactly one H⁺), strong vs weak, neutralization products, pH/pOH/[H₃O⁺] number cards with the decimal-places rule, pKa-near-target picker, HH ratio and HH pH cards (only kept when HH matches the exact charge-balance answer within 0.01), buffer capacity cards; 11 buffer pairs with OpenStax Ka values",
+      "where": "index.html (between CORE-START and CORE-END: PAIRS, PAIR, isConjPair, SUBST, cardAcid, cardBase, cardPair, cardStrong, cardNeut, cardPH, cardPKa, cardRatio, cardHH, cardCap, cardFor)",
+      "use": "Copy the CORE block for any acid-base, pH or buffer question; tools/check.js shows how to load it in Node and re-solves 3,000 of each card"
+    },
+    {
+      "what": "Exact beaker pH from a full charge balance (solveH, from Proton Swap!) wrapped as a beaker you add H₃O⁺ or OH⁻ to (newBeaker, leak, beakerPH, bandOf), with a buffer whose acid and base amounts shift on each addition",
+      "where": "index.html (CORE block: solveH, newBeaker, leak, beakerPH, hhBeaker, bandOf)",
+      "use": "Any sim that adds strong acid or base to water or a buffer and needs the true pH, not the HH shortcut"
+    },
+    {
+      "what": "Canvas tower-defense engine, pure and testable: a path with pads, waves parsed from strings like 'H12O3S4', towers with range/rate and a limited slot store, one-shot blasts with overshoot, seeded RNG, events (spawn, catch, dry, leak, wave, win, fail), 3-star scoring; the canvas only draws it. tools/check.js has a strong and a weak bot that play every level over 20 seeds",
+      "where": "index.html (CORE block: PATH, PADS, LEVELS, parseWave, newGame, startWave, placeTower, refill, blast, step, stars; draw() and the loop outside it)",
+      "use": "Swap the creatures and tower rules to make another defend-the-beaker game (redox, precipitation, gas laws)"
+    }
+  ]
+}
