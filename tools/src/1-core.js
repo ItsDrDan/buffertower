@@ -211,6 +211,21 @@ function cardCap(){const p=pick(PAIRS.filter(x=>!x.body)),sa=RNG()<.5;const sets
   wrong:sets.filter(s=>s!==best).map(s=>[txt(s),`Only ${score(s)}.0 mmol of ${sa?p.base:p.acid} is there to catch ${T}${sa?` (${EQ.base(p)})`:` (${EQ.acid(p)})`}. ${score(best)}.0 mmol beats it.`]),
   hint:`${T} is caught by the ${sa?'conjugate base, '+p.base:'weak acid, '+p.acid}. More of that part = more capacity for ${T}.`,
   why:`${sa?p.base:p.acid} is the part that catches ${T}, and this buffer has the most of it: ${score(best)}.0 mmol. Capacity depends on the <b>amount</b> of each part, not just the ratio.`,method:'acid.buffer',video:'bufCap'})}
+/* 🔮 predict the beaker's pH after the next wave, if nothing is caught (towerless levels) */
+function waveWords(s,def){const n=waveCount(s),w=[];if(n.H)w.push(`${n.H} H₃O⁺`);if(n.W)w.push(`${n.W} CH₃COOH (¼ each)`);if(n.O)w.push(`${n.O} OH⁻`);if(n.X)w.push(`a boss of ${def.boss} OH⁻`);return w.join(' and ')}
+function cardPredict(B,s,def){const n=waveCount(s),net=waveNet(s,def),after=phAfter(B,net),now=beakerPH(B);
+ if(B.type==='hh'&&B.pair&&!n.W&&!n.X&&(!n.H||!n.O)){const mmolU=B.u*1000,q=cardHH(PAIR[B.pair],B.ha*mmolU,B.a*mmolU,n.H?n.H*mmolU:null,n.O?n.O*mmolU:null);
+  if(q){q.kind='predict';q.prompt=q.prompt.replace('🧪 <b>Lab check</b>: ','🔮 <b>Predict</b>: ').replace(/Then <b>([0-9.]+) mmol (H₃O⁺|OH⁻)<\/b> leak in\. What is the pH now\?/,(_,x,ion)=>`The next wave drops ${waveWords(s,def)} = <b>${x} mmol ${ion}</b>, and nothing catches them. What will the pH be after the wave?`).replace(/ Round to 2 decimal places\.$/,'');q.after=after;return q}}
+ const water=beakerPH(waterTwin(B,net)),opp=phAfter(B,-net),f=x=>x.toFixed(2),ans=f(after),seen=new Set([ans]),wrong=[];
+ const add=(x,r)=>{const t=f(x);if(!seen.has(t)&&wrong.length<3){seen.add(t);wrong.push([`pH ${t}`,r])}};
+ add(water,`That’s what <b>plain water</b> would read. A buffer swaps ${net<0?'A⁻ → HA':'HA → A⁻'} with each drop, so the pH moves much less.`);
+ add(opp,`Wrong direction: ${net<0?'H₃O⁺ is an acid, so the pH goes <b>down</b>':'OH⁻ is a base, so the pH goes <b>up</b>'}.`);
+ add(now,`The pH does move a little: the ratio of base to acid changes with every drop.`);
+ add(after+(net<0?-0.6:0.6),`Too big a change for a buffer this full. Only ${Math.abs(net).toFixed(2).replace(/\.00$/,'')} units shift the ratio.`);
+ const q=mc({kind:'predict',topic:'Predicting a buffer’s pH',prompt:`🔮 <b>Predict</b>: the beaker reads pH ${f(now)}. The next wave drops ${waveWords(s,def)} into it, and nothing catches them. What will it read after the wave?`,answer:`pH ${ans}`,wrong,
+  hint:`A buffer’s pH changes only a little: ${net<0?'H₃O⁺ turns A⁻ into HA, so the pH drops':'OH⁻ turns HA into A⁻, so the pH rises'}, but far less than plain water.`,
+  why:`${net<0?'Each H₃O⁺ turns one A⁻ into HA':'Each OH⁻ turns one HA into A⁻'}, so the ratio shifts a little and the pH goes from ${f(now)} to <b>${ans}</b>. Plain water would have gone to ${f(water)}.`,method:'acid.buffer',video:'bufAdd'});q.after=after;return q}
+
 /* which cards each level can ask: 'pick' (tower kind decides), 'ph' (3A Lab check), 'hh' (1B Lab check) */
 function cardFor(kind,course,ctx){ctx=ctx||{};
  if(kind==='acid')return cardAcid(course);if(kind==='base')return cardBase(course);if(kind==='pair')return cardPair(course);
@@ -242,9 +257,10 @@ const LEVELS={
    {id:'l-acid',t:'Acid towers catch OH⁻',waves:['O5'],builds:1,perWave:0,kinds:['acid'],speed:40,intro:'OH⁻ makes the beaker basic. A <b>weak acid</b> hands its H⁺ to OH⁻: HA + OH⁻ → A⁻ + H₂O. Tap a glowing pad and answer to build an 🟠 acid tower.',method:'acid.strong',video:'strength'},
    {id:'l-base',t:'Base towers catch H₃O⁺',waves:['H5'],builds:1,perWave:0,kinds:['base'],speed:40,intro:'H₃O⁺ makes the beaker acidic. The <b>conjugate base</b> of a weak acid grabs it: A⁻ + H₃O⁺ → HA + H₂O. Not every anion can: Cl⁻ from HCl is too weak.',method:'acid.conj',video:'conj'},
    {id:'l-blast',t:'Strong is a blast',waves:['O6'],builds:0,perWave:0,kinds:[],blasts:1,blastN:6,speed:36,intro:'A strong acid is all H₃O⁺. A 💥 blast of 6 H₃O⁺ cancels up to 6 OH⁻ on the tube. Wait until all 6 OH⁻ are out, then blast. Too early, and the extra H₃O⁺ falls into the beaker: you overshoot.',method:'acid.reactions',video:'stoich'},
+   {id:'l-weak',t:'Weak acids barely bite',waves:['W8','H3W6'],builds:1,perWave:1,kinds:['base'],intro:'The pale creatures are <b>CH₃COOH</b>, a weak acid. Only a small part of it ionizes, so each one moves the pH far less than an H₃O⁺ from a strong acid. In this game one counts as <b>¼ of an H₃O⁺</b>. Watch the beaker as they fall in.',method:'acid.strong',video:'strength'},
    {id:'l-pair',t:'Buffer towers catch both',waves:['H3O3','O3H3'],builds:1,perWave:1,kinds:['pair'],intro:'A buffer is a weak acid <b>with its own conjugate base</b>. The pair differs by one H⁺. A 🟣 buffer tower catches H₃O⁺ and OH⁻.',method:'acid.buffer',video:'buffer'},
    {id:'l-cap',t:'Buffer capacity',waves:['H6','H6'],builds:1,perWave:1,kinds:['base','pair'],refill:true,intro:'A tower holds only so much. When its base side is used up, H₃O⁺ gets past: that’s <b>buffer capacity</b>. Tap a used-up tower to refill it, or build another.',method:'acid.buffer',video:'bufCap'},
-   {id:'l-beaker',t:'A buffer in the beaker',waves:['H8','O8'],builds:0,perWave:0,kinds:[],beaker:{type:'buf',pair:'phos',ha:60,a:60,u:1e-8,V:0.1},band:[6.6,7.8],star3:99,intro:'This beaker already holds a phosphate buffer. No towers: watch the pH as creatures fall in. Plain water would have failed after about 9 H₃O⁺.',method:'acid.buffer',video:'bufAdd'},
+   {id:'l-beaker',t:'A buffer in the beaker',predict:true,waves:['H8','O8'],builds:0,perWave:0,kinds:[],beaker:{type:'buf',pair:'phos',ha:60,a:60,u:1e-8,V:0.1},band:[6.6,7.8],star3:99,intro:'This beaker already holds a phosphate buffer. No towers. Before each wave, 🔮 <b>predict</b> the pH, then watch the beaker. Plain water would have failed after about 9 H₃O⁺.',method:'acid.buffer',video:'bufAdd'},
    {id:'l-lab',t:'Lab checks: pH',waves:['O4H4','H6O2'],builds:1,perWave:1,kinds:['acid','base','pair'],card:'ph',gate:[2],intro:'Now the towers cost a 🧪 <b>Lab check</b>: a pH calculation. pH = −log[H₃O⁺], and the pH gets as many <b>decimal places</b> as the concentration has sig figs.',method:'acid.pH',video:'log'}],
   siege:[
    {id:'drip',t:'First Drip',waves:['O6','H6'],builds:2,kinds:['acid','base']},
@@ -252,18 +268,19 @@ const LEVELS={
    {id:'spect',t:'Spectators',waves:['H6S3','O7S3','H8O2S3'],builds:1,kinds:['acid','base','pair'],tip:'Gray Na⁺ and Cl⁻ are spectators: they don’t change the pH, so towers ignore them.',band:[6.2,7.8]},
    {id:'blast1',t:'Blast Wisely',waves:['O12','H9O2'],builds:1,kinds:['acid','base','pair'],blasts:1,blastN:6,band:[6.2,7.8]},
    {id:'lab1',t:'Lab Bench',waves:['H7O2','O8H2'],builds:1,kinds:['acid','base','pair'],card:'ph',gate:[1,2],band:[6.2,7.8]},
-   {id:'rush',t:'Rush Hour',waves:['H9O2','O10H2','H12O3'],builds:1,kinds:['acid','base','pair'],speed:50,gap:.7,band:[6.3,7.7]},
+   {id:'rush',t:'Rush Hour',waves:['H8O2W2','O10H2','H10O3W4'],builds:1,kinds:['acid','base','pair'],speed:50,gap:.7,band:[6.3,7.7]},
    {id:'cap2',t:'Running Dry',waves:['H8','H10','H8O3'],builds:2,kinds:['base','pair'],refill:true,band:[6.3,7.7]},
    {id:'lab2',t:'Inverse Log',waves:['O10H2','H11O3','O12H3'],builds:1,kinds:['acid','base','pair'],card:'ph',gate:[2,3],blasts:1,blastN:6,band:[6.3,7.7]},
    {id:'pbuf',t:'Phosphate Beaker',waves:['H12O2','H14O3','O14H3'],builds:1,kinds:['acid','base','pair'],beaker:{type:'buf',pair:'phos',ha:40,a:40,u:1e-8,V:0.1},band:[6.6,7.8]},
    {id:'storm',t:'Proton Storm',waves:['H13O3','O14H3','H16O4'],builds:2,kinds:['acid','base','pair'],speed:52,gap:.6,blasts:1,blastN:8,band:[6.5,7.5]},
    {id:'lab3',t:'Night Shift',waves:['H12O3S4','O13H3S4','H15O4S3'],builds:2,kinds:['acid','base','pair'],card:'ph',gate:[1,2,3],speed:50,band:[6.5,7.5]},
-   {id:'final',t:'The Long Hold',waves:['H12O3','O14H3','H16O4','O18H4'],builds:3,kinds:['acid','base','pair'],speed:54,gap:.55,blasts:2,blastN:8,refill:true,band:[6.5,7.5]}]},
+   {id:'final',t:'The Long Hold',tip:'The last wave ends with a 💀 <b>boss</b>: one blob of 10 OH⁻, like a drop of NaOH. Every catch by an acid side chips off one OH⁻. Get your acid sides full before it comes.',waves:['H12O3','O14H3','H16O4','O12H4','H4X'],boss:10,builds:3,kinds:['acid','base','pair'],speed:54,gap:.55,blasts:2,blastN:8,refill:true,band:[6.5,7.5]}]},
  '1B':{
   learn:[
    {id:'b-pka',t:'Pick a pKa near the target',waves:['H4O4'],builds:1,perWave:0,kinds:['pair'],beaker:{type:'hh',target:4.90,total:8},intro:'Your beaker must hold one pH. A buffer works best when its <b>pKa</b> is within 1 of that pH. First pick the pair, then set its ratio.',video:'bufCap'},
    {id:'b-ratio',t:'Set the ratio',waves:['H5O5'],builds:1,perWave:0,kinds:['pair'],beaker:{type:'hh',target:7.50,total:10},intro:'<b>Henderson–Hasselbalch</b>: pH = pKa + log([A⁻]/[HA]). Above the pKa you need more base than acid; below it, more acid.',video:'buffer'},
    {id:'b-shift',t:'Leaks shift the ratio',waves:['H6','O6'],builds:1,perWave:1,kinds:['pair'],card:'hh',gate:[2],beaker:{type:'hh',target:3.80,total:10},intro:'Each H₃O⁺ that leaks in turns some A⁻ into HA (A⁻ + H₃O⁺ → HA + H₂O). Do the reaction in mmol first, then use Henderson–Hasselbalch.',video:'bufAdd'},
+   {id:'b-predict',t:'Predict, then watch',predict:true,waves:['H6','O9'],builds:0,perWave:0,kinds:[],star3:99,beaker:{type:'hh',target:4.70,total:10},band:.5,intro:'No towers. Before each wave, 🔮 <b>predict</b> the pH with Henderson–Hasselbalch, then watch every drop land. Reaction first (mmol), then the ratio.',video:'bufAdd'},
    {id:'b-cap',t:'Small buffer, small capacity',waves:['H6','H6'],builds:2,perWave:1,kinds:['acid','base','pair'],beaker:{type:'hh',target:9.30,total:3},band:.3,intro:'Same ratio, less buffer: a 3 mmol buffer fails sooner than a 10 mmol one. Capacity depends on the <b>amounts</b>, not just the ratio.',video:'bufCap'},
    {id:'b-blood',t:'The blood buffer',waves:['H4','O3'],builds:2,perWave:1,kinds:['acid','base','pair'],beaker:{type:'hh',pair:'blood',ha:60,a:1200,u:2e-5,V:0.1},band:[7.35,7.45],intro:'Blood is a giant buffer: H₂CO₃ / HCO₃⁻ with about <b>20 times</b> more HCO₃⁻. pKa 6.10 + log(20) = 7.40. The band is tight: 7.35 to 7.45.',video:'bufBlood'}],
   siege:[
@@ -276,15 +293,16 @@ const LEVELS={
    {id:'lowcap',t:'Thin Buffer',waves:['H9O2','O10H2','H11O3'],builds:2,kinds:['acid','base','pair'],card:'hh',gate:[2,3],beaker:{type:'hh',target:5.10,total:3},band:.3,refill:true},
    {id:'blood2',t:'Code Blue (blood)',waves:['H9O2','O8H2','H12O3'],builds:2,kinds:['acid','base','pair'],beaker:{type:'hh',pair:'blood',ha:60,a:1200,u:2e-5,V:0.1},band:[7.35,7.45],blasts:1,blastN:6},
    {id:'storm1b',t:'Equivalence Storm',waves:['H14O3','O15H3','H17O4'],builds:2,kinds:['acid','base','pair'],card:'hh',gate:[1,2,3],beaker:{type:'hh',target:6.50,total:5},speed:52,gap:.6,blasts:1,blastN:8},
-   {id:'final1b',t:'Master Buffer',waves:['H13O3','O15H3','H17O4','O19H4'],builds:2,kinds:['acid','base','pair'],card:'hh',gate:[2,4],beaker:{type:'hh',target:8.80,total:5},speed:54,gap:.55,blasts:2,blastN:8,refill:true}]}};
+   {id:'final1b',t:'Master Buffer',tip:'The last wave ends with a 💀 <b>boss</b>: one blob of 10 OH⁻, like a drop of NaOH. Every catch by an acid side chips off one OH⁻. Get your acid sides full before it comes.',waves:['H13O3','O15H3','H17O4','O13H4','H4X'],boss:10,builds:2,kinds:['acid','base','pair'],card:'hh',gate:[2,4],beaker:{type:'hh',target:8.80,total:5},speed:54,gap:.55,blasts:2,blastN:8,refill:true}]}};
 /* defaults */
 for(const c of ['3A','1B'])for(const g of ['learn','siege'])LEVELS[c][g].forEach(l=>{Object.assign(l,Object.assign({perWave:1,speed:44,gap:.9,blasts:0,blastN:6,card:'pick',gate:[],star3:2,refill:false},Object.assign({},l)));
  if(!l.beaker)l.beaker=W3;if(!l.band)l.band=l.beaker.type==='water'?[6.0,8.0]:l.beaker.type==='buf'?[6.6,7.8]:0.25;l.course=c;l.learn=g==='learn'});
-const ENDLESS={'3A':{id:'endless',t:'Endless Siege',endless:true,kinds:['acid','base','pair'],builds:2,perWave:1,card:'mix',beaker:W3,band:[6.0,8.0],blasts:1,blastN:6,refill:true,gap:.8,speed:44,gate:[],star3:0},
- '1B':{id:'endless',t:'Endless Siege',endless:true,kinds:['acid','base','pair'],builds:2,perWave:1,card:'mix',beaker:{type:'hh',target:null,total:10},band:.25,blasts:1,blastN:6,refill:true,gap:.8,speed:44,gate:[],star3:0}};
+const ENDLESS={'3A':{id:'endless',t:'Endless Siege',endless:true,boss:8,kinds:['acid','base','pair'],builds:2,perWave:1,card:'mix',beaker:W3,band:[6.0,8.0],blasts:1,blastN:6,refill:true,gap:.8,speed:44,gate:[],star3:0},
+ '1B':{id:'endless',t:'Endless Siege',endless:true,boss:8,kinds:['acid','base','pair'],builds:2,perWave:1,card:'mix',beaker:{type:'hh',target:null,total:10},band:.25,blasts:1,blastN:6,refill:true,gap:.8,speed:44,gate:[],star3:0}};
 ENDLESS['3A'].course='3A';ENDLESS['1B'].course='1B';
 /* endless waves lean one way (a balanced wave just flips a buffer back and forth), and grow */
-function endlessWave(n){const big=5+2*n,small=1+Math.floor(n/2);return n%2?`H${big}O${small}`:`O${big}H${small}`}
+/* from wave 3 weak acids join; every 5th wave ends with a titration boss */
+function endlessWave(n){const big=5+2*n,small=1+Math.floor(n/2),w=n>=3?`W${Math.floor(n/2)}`:'';return (n%2?`H${big}O${small}`:`O${big}H${small}`)+w+(n%5===0?'X':'')}
 
 /* ---------------- the beaker ----------------
    ha, a: weak acid and conjugate base (in creature units); xs: extra strong acid (+) or strong base (−) that no buffer took.
@@ -298,35 +316,51 @@ function beakerH(B){return 10**-beakerPH(B)}
 function hhBeaker(pid,ratio,total){const u=1e-4,mm=total||10,acid=mm/(1+ratio),base=mm-acid;return {type:'hh',pair:pid,ha:acid/0.1,a:base/0.1,xs:0,u,V:0.1}}
 function newBeaker(def){const b=def.beaker;if(b.type==='water')return {type:'water',pair:null,ha:0,a:0,xs:0,u:b.u,V:b.V};
  if(b.type==='buf'||(b.type==='hh'&&b.pair&&b.ha!=null))return {type:b.type,pair:b.pair,ha:b.ha,a:b.a,xs:0,u:b.u,V:b.V};return null}
-function leak(B,k,n){n=n||1;for(let i=0;i<n;i++){if(k==='H'){if(B.xs<0)B.xs++;else if(B.a>=1){B.a--;B.ha++}else if(B.a>0){const f=B.a;B.ha+=f;B.a=0;B.xs+=1-f}else B.xs++}
- else{if(B.xs>0)B.xs--;else if(B.ha>=1){B.ha--;B.a++}else if(B.ha>0){const f=B.ha;B.a+=f;B.ha=0;B.xs-=1-f}else B.xs--}}}
+/* n units of H₃O⁺ (k 'H') or OH⁻ (k 'O') fall in; n may be a fraction (a weak acid). First they cancel leftover strong base/acid,
+   then the buffer part that catches them, then whatever is left stays as extra strong acid/base. */
+function leak(B,k,n){let r=n==null?1:n;if(k==='H'){if(B.xs<0){const t=Math.min(r,-B.xs);B.xs+=t;r-=t}if(r>0&&B.a>0){const t=Math.min(r,B.a);B.a-=t;B.ha+=t;r-=t}if(r>0)B.xs+=r}
+ else{if(B.xs>0){const t=Math.min(r,B.xs);B.xs-=t;r-=t}if(r>0&&B.ha>0){const t=Math.min(r,B.ha);B.ha-=t;B.a+=t;r-=t}if(r>0)B.xs-=r}}
+const cloneB=B=>Object.assign({},B);
+/* the beaker's whole curve: pH after net k units of OH⁻ (k > 0) or H₃O⁺ (k < 0) more than now. Used for the live pH curve and predictions. */
+function phAfter(B,k){const c=cloneB(B);if(k>0)leak(c,'O',k);else if(k<0)leak(c,'H',-k);return beakerPH(c)}
+function phCurve(B,lo,hi,stepK){const out=[];stepK=stepK||1;for(let k=lo;k<=hi+1e-9;k+=stepK)out.push([k,phAfter(B,k)]);return out}
+/* plain water with the same units and volume (the "no buffer" ghost) */
+function waterTwin(B,net){return {type:'water',pair:null,ha:0,a:0,xs:-(net||0),u:B.u,V:B.V}}
 function bandOf(def,B){if(Array.isArray(def.band))return def.band;const t=B&&B.target!=null?B.target:def.beaker.target;return [r2(t-def.band),r2(t+def.band)]}
 
 /* ---------------- the siege (pure simulation; the page draws it) ---------------- */
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function parseWave(s,seed){const n={H:0,O:0,S:0};s.replace(/([HOS])(\d*)/g,(_,k,d)=>{n[k]+=d?+d:1;return ''});const list=[],r=mulberry(seed);
- const tot=n.H+n.O+n.S;const left=Object.assign({},n);for(let i=0;i<tot;i++){let x=r()*(left.H+left.O+left.S);const k=x<left.H?'H':x<left.H+left.O?'O':'S';left[k]--;list.push(k==='S'?(r()<.5?'Na':'Cl'):k)}return list}
+const WEAK=0.25;
+function waveCount(s){const n={H:0,O:0,S:0,W:0,X:0};s.replace(/([HOSWX])(\d*)/g,(_,k,d)=>{n[k]+=d?+d:1;return ''});return n}
+function parseWave(s,seed){const n=waveCount(s),list=[],r=mulberry(seed);
+ const ks=['H','O','S','W'],left=Object.assign({},n),tot=n.H+n.O+n.S+n.W;for(let i=0;i<tot;i++){let x=r()*(left.H+left.O+left.S+left.W),k='W';for(const q of ks){if(x<left[q]){k=q;break}x-=left[q]}left[k]--;list.push(k==='S'?(r()<.5?'Na':'Cl'):k)}
+ for(let i=0;i<n.X;i++)list.push('X');return list}
+/* net units a wave adds if nothing is caught: + = OH⁻ (base), − = H₃O⁺ (acid) */
+function waveNet(s,def){const n=waveCount(s);return n.O+n.X*((def&&def.boss)||0)-n.H-n.W*WEAK}
 function newGame(def,seed){seed=seed||1;const G={def,seed,t:0,wave:0,nWaves:def.endless?Infinity:def.waves.length,spawn:[],spawnT:0,cr:[],towers:{},builds:def.builds,blasts:def.blasts,
- B:newBeaker(def),leaks:0,leakH:0,leakO:0,caught:0,score:0,state:'prep',uid:0,minPH:99,maxPH:-1,wrong:0,shown:0};if(G.B)G.band=bandOf(def,G.B);return G}
+ B:newBeaker(def),net:0,leaks:0,leakH:0,leakO:0,caught:0,score:0,state:'prep',uid:0,minPH:99,maxPH:-1,wrong:0,shown:0};if(G.B)G.band=bandOf(def,G.B);return G}
 function setBeaker(G,pid,ratio){const b=G.def.beaker;G.B=hhBeaker(pid,ratio,b.total);G.B.target=b.target!=null?b.target:G.target;G.band=bandOf(G.def,G.B)}
 function waveText(G,i){return G.def.endless?endlessWave(i+1):G.def.waves[i]}
 function startWave(G){const s=waveText(G,G.wave);G.spawn=parseWave(s,G.seed*31+G.wave);G.spawnT=0;G.state='wave';G.waveStr=s;G.speed=G.def.endless?Math.min(62,G.def.speed+G.wave*2):G.def.speed;G.gap=G.def.endless?Math.max(.45,G.def.gap-G.wave*.03):G.def.gap}
-function placeTower(G,pad,kind,pid){const cap=CAP[kind];G.towers[pad]={kind,pair:pid,cap,ha:kind==='acid'?cap:kind==='pair'?cap/2:0,a:kind==='base'?cap:kind==='pair'?cap/2:0,cd:0,fx:0};return G.towers[pad]}
+function placeTower(G,pad,kind,pid,big){const cap=CAP[kind]*(big?2:1);G.towers[pad]={kind,pair:pid,cap,ha:kind==='acid'?cap:kind==='pair'?cap/2:0,a:kind==='base'?cap:kind==='pair'?cap/2:0,cd:0,fx:0};return G.towers[pad]}
 function refill(G,pad){const T=G.towers[pad];if(!T)return;T.ha=T.kind==='acid'?T.cap:T.kind==='pair'?T.cap/2:0;T.a=T.kind==='base'?T.cap:T.kind==='pair'?T.cap/2:0}
 /* blast: k 'sa' (cancels OH⁻) or 'sb' (cancels H₃O⁺). Returns {n, hit, left, kind}. Extra goes into the beaker. */
-function blast(G,k){const n=G.def.blastN,target=k==='sa'?'O':'H',hits=G.cr.filter(c=>c.k===target&&!c.dead).sort((a,b)=>b.d-a.d).slice(0,n);hits.forEach(c=>{c.dead=1;c.by='blast'});
- const left=n-hits.length;if(left>0){leak(G.B,k==='sa'?'H':'O',left);if(k==='sa')G.leakH+=left;else G.leakO+=left}G.blasts--;return {n,hit:hits.length,left,kind:k,hits}}
+function blast(G,k){const n=G.def.blastN,want=k==='sa'?['O','X']:['H'],list=G.cr.filter(c=>want.includes(c.k)&&!c.dead).sort((a,b)=>b.d-a.d),hits=[];let used=0;
+ for(const c of list){if(used>=n)break;if(c.k==='X'){const t=Math.min(c.n,n-used);c.n-=t;used+=t;if(c.n<=0){c.dead=1;c.by='blast'}hits.push(c)}else{c.dead=1;c.by='blast';used++;hits.push(c)}}
+ const left=n-used;if(left>0){leak(G.B,k==='sa'?'H':'O',left);G.net+=k==='sa'?-left:left;if(k==='sa')G.leakH+=left;else G.leakO+=left}G.blasts--;return {n,hit:used,left,kind:k,hits}}
 function phNow(G){return G.B?beakerPH(G.B):7}
 function inBand(G,ph){const [lo,hi]=G.band;return ph>=lo-1e-9&&ph<=hi+1e-9}
 /* one tick. Returns a list of events for the page to draw: spawn, catch (tower can't: dry), leak, wave, win, fail */
 function step(G,dt){const ev=[];if(G.state!=='wave')return ev;G.t+=dt;
- if(G.spawn.length){G.spawnT-=dt;if(G.spawnT<=0){const k=G.spawn.shift();G.cr.push({id:++G.uid,k,d:0,dead:0,wob:(G.uid*37)%100/100});G.spawnT=G.gap;ev.push({k:'spawn'})}}
- for(const c of G.cr){if(c.dead)continue;c.d+=G.speed*dt*(c.k==='Na'||c.k==='Cl'?.8:1);
-  if(c.d>=PLEN){c.dead=1;if(c.k==='H'||c.k==='O'){leak(G.B,c.k);G.leaks++;if(c.k==='H')G.leakH++;else G.leakO++;const ph=phNow(G);ev.push({k:'leak',c,ph})}else ev.push({k:'spect',c})}}
+ if(G.spawn.length){G.spawnT-=dt;if(G.spawnT<=0){const k=G.spawn.shift();G.cr.push({id:++G.uid,k,d:0,dead:0,wob:(G.uid*37)%100/100,n:k==='X'?G.def.boss:1});G.spawnT=G.gap;ev.push({k:'spawn'})}}
+ for(const c of G.cr){if(c.dead)continue;c.d+=G.speed*dt*(c.k==='Na'||c.k==='Cl'?.8:c.k==='W'?.7:c.k==='X'?.5:1);
+  if(c.d>=PLEN){c.dead=1;if(c.k==='H'||c.k==='O'||c.k==='W'||c.k==='X'){const acid=c.k==='H'||c.k==='W',amt=c.k==='W'?WEAK:c.n;leak(G.B,acid?'H':'O',amt);G.net+=acid?-amt:amt;
+    G.leaks+=c.k==='X'?c.n:1;if(c.k==='H'||c.k==='W')G.leakH++;else G.leakO+=c.k==='X'?c.n:1;const ph=phNow(G);ev.push({k:'leak',c,ph})}else ev.push({k:'spect',c})}}
  for(const pad in G.towers){const T=G.towers[pad];T.cd-=dt;if(T.cd>0)continue;const [px,py]=PADS[pad];let best=null,dry=null;
-  for(const c of G.cr){if(c.dead||(c.k!=='H'&&c.k!=='O'))continue;const [x,y]=posAt(c.d);if(Math.hypot(x-px,y-py)>RANGE)continue;
-   const can=c.k==='O'?T.ha>=1:T.a>=1;if(!can){if(!dry)dry=c;continue}if(!best||c.d>best.d)best=c}
-  if(best){best.dead=1;best.by=pad;if(best.k==='O'){T.ha--;T.a++}else{T.a--;T.ha++}T.cd=RATE;G.caught++;G.score+=10;ev.push({k:'catch',pad:+pad,c:best,T})}
+  for(const c of G.cr){if(c.dead||c.k==='Na'||c.k==='Cl')continue;const [x,y]=posAt(c.d);if(Math.hypot(x-px,y-py)>RANGE)continue;
+   const base=c.k==='O'||c.k==='X',can=base?T.ha>=1:T.a>=1;if(!can){if(!dry)dry=c;continue}if(!best||c.d>best.d)best=c}
+  if(best){const base=best.k==='O'||best.k==='X';if(best.k==='X'){best.n--;if(best.n<=0){best.dead=1;best.by=pad}}else{best.dead=1;best.by=pad}
+   if(base){T.ha--;T.a++}else{T.a--;T.ha++}T.cd=RATE;G.caught++;G.score+=best.k==='X'?15:10;ev.push({k:'catch',pad:+pad,c:best,T})}
   else if(dry&&!T.dryNote){T.dryNote=1;ev.push({k:'dry',pad:+pad,c:dry,T})}}
  G.cr=G.cr.filter(c=>!c.dead||false);
  const ph=phNow(G);G.minPH=Math.min(G.minPH,ph);G.maxPH=Math.max(G.maxPH,ph);

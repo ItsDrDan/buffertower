@@ -17,6 +17,7 @@ const core = src.split('/*CORE-START*/')[1].split('/*CORE-END*/')[0];
 const K = new Function(core + `
 return {KW,PAIRS,PAIR,pKa2,SUBST,SUB,STRONG_ANION,BAD_PAIRS,parseSp,isConjPair,cardAcid,cardBase,cardPair,cardStrong,cardNeut,cardPH,cardPKa,cardRatio,cardHH,cardCap,cardFor,
  LEVELS,ENDLESS,parseWave,newGame,startWave,step,placeTower,refill,blast,setBeaker,phNow,beakerPH,solveH,HH,PADS,PAD_COVER,PLEN,CAP,leak,inBand,stars,hhBeaker,
+ phAfter,phCurve,waterTwin,cardPredict,waveCount,waveNet,endlessWave,WEAK,
  setRng:f=>{RNG=f},mulberry};`)();
 let fails = 0; const bad = m => { fails++; if (fails < 60) console.log('  ✗ ' + m); };
 const near = (a, b, t) => Math.abs(a - b) <= t;
@@ -126,7 +127,7 @@ console.log('6–7. Levels');
 const ids = new Set();
 for (const c of ['3A', '1B']) for (const g of ['learn', 'siege']) for (const l of K.LEVELS[c][g]) {
   const tag = `${c} ${l.id}`; if (ids.has(c + l.id)) bad('repeated id ' + tag); ids.add(c + l.id);
-  l.waves.forEach(w => { if (!/^([HOS]\d+)+$/.test(w)) bad(tag + ' bad wave ' + w); });
+  l.waves.forEach(w => { if (!/^([HOSWX]\d*)+$/.test(w)||(/X/.test(w)&&!l.boss)) bad(tag + ' bad wave ' + w); });
   l.gate.forEach(n => { if (n < 1 || n > l.waves.length) bad(tag + ' gate out of range ' + n); });
   if (l.gate.length && l.card === 'pick') bad(tag + ' gates need a calc card type');
   l.kinds.forEach(k => { if (!K.CAP[k]) bad(tag + ' unknown tower ' + k); });
@@ -146,6 +147,30 @@ for (const c of ['3A', '1B']) for (const g of ['learn', 'siege']) for (const l o
   l._room = `${room('H')} H₃O⁺ / ${room('O')} OH⁻`;
 }
 
+console.log('7b. Predictions, the pH curve, weak acids and the boss');
+{ /* leak in fractions = leak in one go; an H then an OH puts the beaker back */
+  const B = K.hhBeaker('acetic', 1, 10), C = Object.assign({}, B); K.leak(C, 'H', 0.25); K.leak(C, 'H', 0.25); K.leak(C, 'H', 0.5); const D = Object.assign({}, B); K.leak(D, 'H', 1);
+  if (!near(K.beakerPH(C), K.beakerPH(D), 1e-9)) bad('fractional leaks do not add up');
+  K.leak(D, 'O', 1); if (!near(K.beakerPH(D), K.beakerPH(B), 1e-9)) bad('H then OH does not return the beaker');
+  if (!near(K.beakerPH(K.waterTwin(B, 0)), 7, 0.01)) bad('water twin is not pH 7');
+  const cv = K.phCurve(B, -20, 20); for (let i = 1; i < cv.length; i++) if (cv[i][1] < cv[i - 1][1] - 1e-9) bad('pH curve is not rising at ' + cv[i][0]);
+  const W = { type: 'water', pair: null, ha: 0, a: 0, xs: 0, u: 1e-8, V: 0.1 }, w1 = Object.assign({}, W), h1 = Object.assign({}, W); K.leak(w1, 'H', K.WEAK); K.leak(h1, 'H', 1);
+  if (!(7 - K.beakerPH(w1) < 7 - K.beakerPH(h1))) bad('a weak acid should move water less than H₃O⁺');
+  for (let n = 1; n <= 25; n++) if (!/^([HOWX]\d*)+$/.test(K.endlessWave(n))) bad('endless wave ' + n);
+}
+for (const c of ['3A', '1B']) for (const g of ['learn', 'siege']) for (const l of K.LEVELS[c][g]) {
+  if (!l.predict) continue; if (l.kinds.length) bad(l.id + ' predicts but has towers');
+  for (let s = 1; s <= 30; s++) { K.setRng(K.mulberry(s * 13)); const G = K.newGame(l, s);
+    if (!G.B) { const T = l.beaker.target, p = K.PAIRS.filter(x => !x.body).sort((x, y) => Math.abs(x.pKa - T) - Math.abs(y.pKa - T))[0]; K.setBeaker(G, p.id, 10 ** (T - K.pKa2(p))); }
+    for (let w = 0; w < l.waves.length; w++) { const q = K.cardPredict(G.B, l.waves[w], l);
+      if (q.type === 'mc') { if (q.options.length < 3 || new Set(q.options).size !== q.options.length) bad(l.id + ' predict choices'); if (q.answer !== 'pH ' + q.after.toFixed(2)) bad(l.id + ' predict answer'); }
+      else if (!near(q.num, q.after, 0.011)) bad(`${l.id} predict H–H ${q.num.toFixed(3)} vs exact ${q.after.toFixed(3)}`);
+      K.startWave(G); for (let t = 0; t < 300 && G.state === 'wave'; t += 0.05) K.step(G, 0.05);
+      if (!near(K.phNow(G), q.after, 1e-6)) bad(`${l.id} wave ${w + 1}: beaker ${K.phNow(G).toFixed(3)}, predicted ${q.after.toFixed(3)}`);
+      if (G.state === 'fail') { bad(l.id + ' predict level fails with no towers'); break; } } }
+  K.setRng(Math.random);
+}
+
 console.log('8. Bot plays every level (20 seeds)');
 function bot(l, seed, weak) {
   const G = K.newGame(l, seed);
@@ -158,7 +183,7 @@ function bot(l, seed, weak) {
       const w = K.parseWave(l.waves[G.wave], 1).reduce((o, k) => (o[k] = (o[k] || 0) + 1, o), {});
       while (G.builds > 0) {
         let hHave = 0, oHave = 0; for (const p in G.towers) { hHave += G.towers[p].a; oHave += G.towers[p].ha; }
-        const needH = (w.H || 0) - hHave, needO = (w.O || 0) - oHave;
+        const needH = (w.H || 0) + (w.W || 0) - hHave, needO = (w.O || 0) + (w.X || 0) * (l.boss || 0) - oHave;
         const free = order.find(i => !G.towers[i]);
         const kind = l.kinds.includes('pair') && needH > 0 && needO > 0 ? 'pair' : needO > needH && l.kinds.includes('acid') ? 'acid' : l.kinds.includes('base') && needH > 0 ? 'base' : l.kinds.includes('acid') ? 'acid' : l.kinds[0];
         const dry = Object.keys(G.towers).find(p => (needH > 0 && G.towers[p].a < 1 && G.towers[p].kind !== 'acid') || (needO > 0 && G.towers[p].ha < 1 && G.towers[p].kind !== 'base'));
@@ -169,7 +194,7 @@ function bot(l, seed, weak) {
     }
     for (let t = 0; t < 400 && G.state === 'wave'; t += 0.05) {
       K.step(G, 0.05);
-      if (G.blasts > 0 && G.state === 'wave' && !G.spawn.length) { const o = G.cr.filter(c => c.k === 'O').length, h = G.cr.filter(c => c.k === 'H').length; if (o >= l.blastN) K.blast(G, 'sa'); else if (h >= l.blastN) K.blast(G, 'sb'); }
+      if (G.blasts > 0 && G.state === 'wave' && !G.spawn.length) { const o = G.cr.filter(c => c.k === 'O' || c.k === 'X').reduce((s, c) => s + c.n, 0), h = G.cr.filter(c => c.k === 'H').length; if (o >= l.blastN) K.blast(G, 'sa'); else if (h >= l.blastN) K.blast(G, 'sb'); }
     }
   }
   return G;

@@ -119,6 +119,14 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .actrow>*{min-height:54px}
 .sidecol h3{margin:0 0 8px;font-size:18px;font-weight:900}
 .opts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.curvebox{background:#fff;border:2px solid #e3e9f0;border-radius:14px;padding:8px 10px 6px;margin:0 0 10px}
+.cvh{display:flex;align-items:baseline;gap:8px;font-size:14.5px}.cvh small{margin-left:auto;color:var(--muted);font-weight:700;font-size:12.5px;text-align:right}
+#curve{display:block;width:100%;height:130px}
+.cvl{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0 0;font-size:12px;font-weight:700;color:#4b5966}.cvl span{display:flex;align-items:center;gap:5px}
+.cvl i{display:inline-block;width:16px;height:4px;border-radius:2px}.cvl .k1{background:#6a4fc4}.cvl .k2{background:repeating-linear-gradient(90deg,#9aa6b1 0 4px,transparent 4px 7px)}.cvl .k3{height:10px;background:#5db85a44}.cvl .k4{width:9px;height:9px;border-radius:50%;background:#d9443a}
+.checkmode #actRow,.checkmode .sidecol,.checkmode #hud,.checkmode #meter{display:none}.checkmode .stage{min-height:520px}
+.sizes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chkres{font-size:42px;font-weight:900;text-align:center;margin:6px 0}
 .legend{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 12px;font-size:13.5px;font-weight:700}
 .legend span{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #e6e0d2;border-radius:10px;padding:4px 8px}
 .legend i{flex:0 0 18px;height:18px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:900;font-size:13px}
@@ -193,8 +201,10 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
    <div class="actrow" id="actRow"><button type="button" class="dd-btn" id="mainBtn">▶ Start wave 1</button><button type="button" class="dd-btn-soft dd-hint" id="playHint">💡 Hint</button><button type="button" class="dd-btn-soft" id="blastBtn" style="background:#fde8e4;border-color:#efb3a8">💥 Blast</button></div>
    <div class="sr" id="sr" role="status" aria-live="polite"></div>
   </div>
-  <div class="sidecol"><div class="opts"><button type="button" class="dd-btn-quiet" id="speedBtn" aria-pressed="false">⏩ Fast</button><button type="button" class="dd-btn-quiet" id="sndBtn" aria-pressed="true">🔊 Sound</button></div>
-   <div class="legend" aria-label="What the pieces are"><span><i style="background:#e5544b">+</i>H₃O⁺ (acid)</span><span><i style="background:#3d7fd6">−</i>OH⁻ (base)</span><span><i style="background:#f29a44">A</i>Acid tower</span><span><i style="background:#2f9e94">B</i>Base tower</span><span><i style="background:#8b6bd0">⇄</i>Buffer tower</span><span><i style="background:#b9c2cb;font-size:10px">Na</i>Spectator</span></div>
+  <div class="sidecol"><div class="curvebox" id="curveBox"><div class="cvh"><b>📈 pH curve</b><small id="curveTxt"></small></div><canvas id="curve" role="img" aria-label="pH curve of the beaker"></canvas>
+    <p class="cvl"><span><i class="k1"></i>this beaker</span><span id="cvWater"><i class="k2"></i>plain water</span><span><i class="k3"></i>band</span><span><i class="k4"></i>now</span></p></div>
+   <div class="opts"><button type="button" class="dd-btn-quiet" id="speedBtn" aria-pressed="false">⏩ Fast</button><button type="button" class="dd-btn-quiet" id="sndBtn" aria-pressed="true">🔊 Sound</button></div>
+   <div class="legend" aria-label="What the pieces are"><span><i style="background:#e5544b">+</i>H₃O⁺ (acid)</span><span><i style="background:#3d7fd6">−</i>OH⁻ (base)</span><span><i style="background:#f4c9a0;color:#8a4b12">HA</i>Weak acid (¼ H₃O⁺)</span><span><i style="background:#25569b">X</i>Boss: many OH⁻</span><span><i style="background:#f29a44">A</i>Acid tower</span><span><i style="background:#2f9e94">B</i>Base tower</span><span><i style="background:#8b6bd0">⇄</i>Buffer tower</span><span><i style="background:#b9c2cb;font-size:10px">Na</i>Spectator</span></div>
    <h3>📜 Reaction log</h3><ol class="log" id="log"></ol><p class="tip" id="sideTip"></p></div>
  </div>
 </section>
