@@ -52,5 +52,6 @@ Edit `tools/src/0-page.html`, `tools/src/1-core.js` and `tools/src/2-ui.js`, nev
 
 ## Versions
 - v1.2 (2026-12-16): pH curve, weak-acid creatures, titration boss, Predict then watch (3A + new 1B lesson), double buffer towers (1B), Skill Check with mistakes that come back, level results in the class report, faster drawing (cached background, sharpness capped at 2, no drawing while hidden), source in tools/src, Playwright smoke test.
+- v1.3 (2026-12-16): 3-D board. Grass field with rocks, bushes and crystals; a stone channel sunk into the ground with flowing liquid; stone build plates with a floating +; an entry cave with a portal; flasks on stone pedestals with a capacity ring and a cap that turns to its target; shiny creatures with shadows; glowing shots with trails and impact rings; a glass beaker with bubbles; a beveled pH gauge; a slight board tilt (off with reduced motion); a wave banner; soft vignette. Logic and taps are unchanged.
 - v1.1 (2026-12-16): painted art from ART-BRIEF.md, 8 of 29 pictures (logo, share.jpg with link-preview tags, mode tiles, Bea and the Buffer Twins on lesson cards, Hydro on an acidic loss). Only pictures listed in `HAVE` are loaded, so missing ones cause no 404s.
 - v1.0 (2026-12-16): first build. Tested in the built-in browser (1280 px and 375 px) and with real taps in the iPhone 17 simulator.
