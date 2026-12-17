@@ -58,7 +58,7 @@ async function run() {
     ok(e, tag + ': Endless did not start');
     /* credits: the chip shows, a tower opens the shop, an upgrade costs a card and raises capacity, no builds + credits = buy one */
     const sh = await page.evaluate(`(()=>{const G=S.G;if(S.ov)ovHide();G.state='prep';G.towers={};placeTower(G,3,'pair','acetic');G.coins=40;G.builds=0;hud();
-      if(document.getElementById('hCoinsBox').hidden)return 'no credits chip';G.towers[3].ha=6;G.towers[3].a=0;padTap(3);if(document.getElementById('rfBtn').disabled)return 'refill off for a tower with no A⁻';ovHide();G.towers[3].ha=3;G.towers[3].a=3;padTap(3);if(!document.getElementById('rfBtn').disabled)return 'refill on for a full tower';const up=document.getElementById('upBtn');if(!up||up.disabled)return 'no upgrade button';
+      if(getComputedStyle(document.getElementById('hCoinsBox')).display==='none')return 'no credits chip';G.towers[3].ha=6;G.towers[3].a=0;padTap(3);if(document.getElementById('rfBtn').disabled)return 'refill off for a tower with no A⁻';ovHide();G.towers[3].ha=3;G.towers[3].a=3;padTap(3);if(!document.getElementById('rfBtn').disabled)return 'refill on for a full tower';const up=document.getElementById('upBtn');if(!up||up.disabled)return 'no upgrade button';
       if(!__ovFits())return 'shop too wide';up.click();let g=0;while(S.card&&!S.card.done&&g++<4)__ans();if(S.ov)ovHide();
       if(G.towers[3].lv!==1||G.coins!==25)return 'upgrade did not apply: lv '+G.towers[3].lv+' coins '+G.coins;
       padTap(0);const buy=document.getElementById('buyBtn');if(!buy)return 'no buy-a-build card';buy.click();if(G.builds!==1||G.coins!==13)return 'buy did not apply';if(S.ov)ovHide();
@@ -70,6 +70,17 @@ async function run() {
         if(!__ovFits())return 'card too wide '+i}
       const txt=document.getElementById('ovBox').innerText;return intro&&/9\\/10/.test(txt)&&Object.keys(J.rev).length>0?true:'end: '+txt.slice(0,80)})()`);
     ok(c === true, tag + ': Skill Check ' + c);
+    /* replay: the Skill Check filled the session summary, skills and streak; Daily Siege uses today's seed; Escape closes; endless saves each wave */
+    const rp = await page.evaluate(`(()=>{if(!/This session/.test(document.getElementById('ovBox').innerText))return 'no session summary';
+      if(!document.querySelector('#skills .sk'))return 'no skill bars';if(!J.days.run||!/streak/.test(document.getElementById('jStreak').textContent))return 'no day streak';
+      ovHide();S.mode='daily';buildModes();buildLv();loadLevel();const s1=S.G.seed;loadLevel();if(S.G.seed!==s1||!S.def.daily)return 'daily seed changes';
+      document.getElementById('goBtn').click();let g=0;while(S.card&&!S.card.done&&g++<4)__ans();if(S.ov)ovHide();
+      padTap(PADS.findIndex((_,i)=>!S.G.towers[i]));if(!S.ov)return 'no tower picker';document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));if(S.ov)return 'Escape did not close';
+      onEvents([{k:'wave',n:3,coins:0}]);if(!J.daily[S.course]||J.daily[S.course].best!==3)return 'daily best not saved at the wave';
+      if(!document.getElementById('modes').textContent.includes('today: wave 3'))return 'daily tile has no best';return true})()`);
+    ok(rp === true, tag + ': replay ' + rp);
+    const nc = await page.evaluate(`(()=>{if(S.ov)ovHide();S.mode='siege';S.lv=0;buildModes();buildLv();loadLevel();const v=getComputedStyle(document.getElementById('hCoinsBox')).display;ovHide();return v==='none'})()`);
+    ok(nc, tag + ': credits chip shows in a level without credits');
     ok(errs.length === 0, tag + ': console errors: ' + errs.slice(0, 3).join(' | '));
     await ctx.close();
   }
