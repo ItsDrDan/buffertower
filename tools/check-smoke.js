@@ -90,6 +90,8 @@ async function run() {
       if(S.course==='1B'){S.lastBeaker={id:S.def.id,course:'1B',pid:'acetic',ratio:1.0,T:4.74};loadLevel();const b=document.getElementById('sameBtn');if(!b)return 'no same-beaker button';b.click();if(!S.G.B||S.G.B.pair!=='acetic')return 'same beaker not set'}
       return true})()`);
     ok(rv === true, tag + ': review ' + rv);
+    const sl = await page.evaluate(`(()=>{if(S.ov)ovHide();J.sk={};S.sess={};const q=cardPH();askCard(q,{title:'t'});document.getElementById('numIn').value=String(q.num.toFixed(q.dp+1));cardCheck();ovHide();return (J.sk.ph||'')==='0'?true:'slip not in skills: '+JSON.stringify(J.sk)})()`);
+    ok(sl === true, tag + ': ' + sl);
     ok(errs.length === 0, tag + ': console errors: ' + errs.slice(0, 3).join(' | '));
     await ctx.close();
   }

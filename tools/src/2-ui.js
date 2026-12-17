@@ -469,8 +469,8 @@ function cardCheck(){const c=S.card;if(!c||c.done)return;const q=c.q;
   else if((q.kind==='hh'||q.kind==='hhAdd')&&q.pair&&Math.abs(v-(2*pKa2(PAIR[q.pair])-q.num))<=0.02)extra=' The log term is upside down: use log(base / acid).';
   else if(q.kind==='hhAdd'&&Math.abs(v-HH(pKa2(PAIR[q.pair]),q.b,q.a))<=0.011)extra=' That’s the pH <b>before</b> the leak. Do the reaction first, then Henderson–Hasselbalch.';
   return cardMiss(q.kind==='ph'?'calc':q.kind,'🔎 Not quite.'+extra+' '+MD(q.hint))}
- if(q.dp!=null&&dpCount(raw)!==q.dp){if(!c.missed){c.missed=true;track({topic:q.topic,correct:false,slip:'decimals'})}return $('nfb').innerHTML=`<div class="bad">✏️ Your math is right! Now round to <b>${q.dp} decimal place${q.dp>1?'s':''}</b>.${q.kind==='ph'?' For pH, the decimal places match the sig figs in the concentration.':''}</div>`}
- if(q.sf&&sfCount(raw)!==q.sf){if(!c.missed){c.missed=true;track({topic:q.topic,correct:false,slip:'sigfigs'})}return $('nfb').innerHTML=`<div class="bad">✏️ Your math is right! Now give <b>${q.sf} sig figs</b> (like ${esc(fmt(q.num,q.sf))}).</div>`}
+ if(q.dp!=null&&dpCount(raw)!==q.dp){if(!c.missed){c.missed=true;skNote(q,false);track({topic:q.topic,correct:false,slip:'decimals'})}return $('nfb').innerHTML=`<div class="bad">✏️ Your math is right! Now round to <b>${q.dp} decimal place${q.dp>1?'s':''}</b>.${q.kind==='ph'?' For pH, the decimal places match the sig figs in the concentration.':''}</div>`}
+ if(q.sf&&sfCount(raw)!==q.sf){if(!c.missed){c.missed=true;skNote(q,false);track({topic:q.topic,correct:false,slip:'sigfigs'})}return $('nfb').innerHTML=`<div class="bad">✏️ Your math is right! Now give <b>${q.sf} sig figs</b> (like ${esc(fmt(q.num,q.sf))}).</div>`}
  cardDone(false)}
 function cardDone(shown){const c=S.card;if(!c||c.done)return;c.done=true;const q=c.q;if(shown){c.assisted=true;S.G.shown++}
  if(!c.missed)track({topic:q.topic,correct:!shown,slip:shown?'shown':''});
