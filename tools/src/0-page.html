@@ -68,7 +68,7 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .dd-btn-quiet[aria-pressed=false]{opacity:.6}
 .stat{display:inline-flex;flex-direction:column;align-items:center;min-width:70px;padding:5px 10px;border-radius:14px;line-height:1.05}
 .stat b{font-size:21px;font-weight:900}.stat small{font-size:11.5px;font-weight:800;color:#4c5a65}
-.s1{background:#e5f6ea}.s2{background:#fff1d1}.s3{background:#efe8fb}.pop b{animation:pop .45s}@keyframes pop{40%{transform:scale(1.35)}}
+.s1{background:#e5f6ea}.s2{background:#fff1d1}.s3{background:#efe8fb}.s4{background:#fff6c9}.lvpips{color:#c99a06;letter-spacing:2px}.shopbtns{display:grid;gap:8px;margin-top:8px}.pop b{animation:pop .45s}@keyframes pop{40%{transform:scale(1.35)}}
 .hud{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;margin:10px 0 8px}
 .goal{flex:1 1 230px;display:flex;align-items:center;gap:8px;background:#f2f8ff;border:2px solid #cfe2f3;border-radius:14px;padding:6px 12px;font-weight:800;font-size:15px;min-height:48px}
 .lvrow{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 6px;margin:6px 0 0;scrollbar-width:thin}
@@ -195,7 +195,7 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 <section class="card" id="practice">
  <div class="toprow"><h2 id="modeTitle">Buffer School</h2></div>
  <div class="lvrow" id="lvRow" role="group" aria-label="Levels"></div>
- <div class="hud" id="hud"><span class="stat s1"><b id="hScore">0</b><small>⭐ Score</small></span><span class="stat s2"><b id="hBuilds">0</b><small>🧱 Builds</small></span><span class="stat s3"><b id="hWave">1/1</b><small>🌊 Wave</small></span><div class="goal" id="goal"></div></div>
+ <div class="hud" id="hud"><span class="stat s1"><b id="hScore">0</b><small>⭐ Score</small></span><span class="stat s2"><b id="hBuilds">0</b><small>🧱 Builds</small></span><span class="stat s3"><b id="hWave">1/1</b><small>🌊 Wave</small></span><span class="stat s4" id="hCoinsBox" hidden><b id="hCoins">0</b><small>🪙 Credits</small></span><div class="goal" id="goal"></div></div>
  <div class="play">
   <div class="stagecol" id="stagecol">
    <div class="meter" id="meter"></div>

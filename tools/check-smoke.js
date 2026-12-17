@@ -56,6 +56,14 @@ async function run() {
     /* Endless, then a whole Skill Check (one miss) */
     const e = await page.evaluate(`(()=>{S.mode='endless';buildModes();buildLv();loadLevel();document.getElementById('goBtn').click();let g=0;while(S.card&&!S.card.done&&g++<4)__ans();mainTap();return S.G.state==='wave'||S.G.state==='prep'})()`);
     ok(e, tag + ': Endless did not start');
+    /* credits: the chip shows, a tower opens the shop, an upgrade costs a card and raises capacity, no builds + credits = buy one */
+    const sh = await page.evaluate(`(()=>{const G=S.G;if(S.ov)ovHide();G.state='prep';G.towers={};placeTower(G,3,'pair','acetic');G.coins=40;G.builds=0;hud();
+      if(document.getElementById('hCoinsBox').hidden)return 'no credits chip';G.towers[3].ha=6;G.towers[3].a=0;padTap(3);if(document.getElementById('rfBtn').disabled)return 'refill off for a tower with no A⁻';ovHide();G.towers[3].ha=3;G.towers[3].a=3;padTap(3);if(!document.getElementById('rfBtn').disabled)return 'refill on for a full tower';const up=document.getElementById('upBtn');if(!up||up.disabled)return 'no upgrade button';
+      if(!__ovFits())return 'shop too wide';up.click();let g=0;while(S.card&&!S.card.done&&g++<4)__ans();if(S.ov)ovHide();
+      if(G.towers[3].lv!==1||G.coins!==25)return 'upgrade did not apply: lv '+G.towers[3].lv+' coins '+G.coins;
+      padTap(0);const buy=document.getElementById('buyBtn');if(!buy)return 'no buy-a-build card';buy.click();if(G.builds!==1||G.coins!==13)return 'buy did not apply';if(S.ov)ovHide();
+      return true})()`);
+    ok(sh === true, tag + ': credits ' + sh);
     const c = await page.evaluate(`(()=>{S.mode='check';buildModes();buildLv();loadLevel();const intro=S.ov==='intro'&&document.body.classList.contains('checkmode');document.getElementById('goBtn').click();
       for(let i=0;i<10;i++){if(!S.card)return 'no card '+i;if(document.getElementById('cShow')||document.getElementById('cHint'))return 'hint/show in a Skill Check';
         if(i===3){const q=S.card.q;if(q.type==='mc')[...document.querySelectorAll('#ovBox .nopt')].find(b=>b.dataset.k!==q.answer).click();else{document.getElementById('numIn').value='999';cardCheck()}document.getElementById('cGo').click()}else __ans();

@@ -242,6 +242,9 @@ const SEG=[];let PLEN=0;for(let i=1;i<PATH.length;i++){const [x0,y0]=PATH[i-1],[
 function posAt(d){for(const [x0,y0,x1,y1,s,l] of SEG){if(d<=s+l){const t=(d-s)/l;return [x0+(x1-x0)*t,y0+(y1-y0)*t]}}const [x,y]=PATH[PATH.length-1];return [x,y]}
 const PADS=[[180,116],[96,116],[264,116],[180,226],[96,226],[264,226],[180,336],[96,336],[268,452]];
 const RANGE=78,RATE=0.42,CAP={acid:5,base:5,pair:6};
+/* credits (long levels and Endless): +1 per catch (+2 for a boss chip), +5 per wave cleared, +5 more for a wave with no leaks.
+   Spend them on a build, a refill, or an upgrade: more mol of HA and A⁻ at the same ratio = more capacity, same pH. */
+const SHOP={build:12,refill:5,up:[15,30],max:2};
 /* how much of the tube each pad can reach (used for hints and by the check bot) */
 const PAD_COVER=PADS.map(([px,py])=>{let n=0;for(let d=0;d<PLEN;d+=4){const [x,y]=posAt(d);if(Math.hypot(x-px,y-py)<=RANGE)n++}return n});
 
@@ -274,7 +277,7 @@ const LEVELS={
    {id:'pbuf',t:'Phosphate Beaker',waves:['H12O2','H14O3','O14H3'],builds:1,kinds:['acid','base','pair'],beaker:{type:'buf',pair:'phos',ha:40,a:40,u:1e-8,V:0.1},band:[6.6,7.8]},
    {id:'storm',t:'Proton Storm',waves:['H13O3','O14H3','H16O4'],builds:2,kinds:['acid','base','pair'],speed:52,gap:.6,blasts:1,blastN:8,band:[6.5,7.5]},
    {id:'lab3',t:'Night Shift',waves:['H12O3S4','O13H3S4','H15O4S3'],builds:2,kinds:['acid','base','pair'],card:'ph',gate:[1,2,3],speed:50,band:[6.5,7.5]},
-   {id:'final',t:'The Long Hold',tip:'The last wave ends with a 💀 <b>boss</b>: one blob of 10 OH⁻, like a drop of NaOH. Every catch by an acid side chips off one OH⁻. Get your acid sides full before it comes.',waves:['H12O3','O14H3','H16O4','O12H4','H4X'],boss:10,builds:3,kinds:['acid','base','pair'],speed:54,gap:.55,blasts:2,blastN:8,refill:true,band:[6.5,7.5]}]},
+   {id:'final',t:'The Long Hold',shop:true,tip:'The last wave ends with a 💀 <b>boss</b>: one blob of 10 OH⁻, like a drop of NaOH. Every catch by an acid side chips off one OH⁻. Get your acid sides full before it comes.',waves:['H12O3','O14H3','H16O4','O12H4','H4X'],boss:10,builds:3,kinds:['acid','base','pair'],speed:54,gap:.55,blasts:2,blastN:8,refill:true,band:[6.5,7.5]}]},
  '1B':{
   learn:[
    {id:'b-pka',t:'Pick a pKa near the target',waves:['H4O4'],builds:1,perWave:0,kinds:['pair'],beaker:{type:'hh',target:4.90,total:8},intro:'Your beaker must hold one pH. A buffer works best when its <b>pKa</b> is within 1 of that pH. First pick the pair, then set its ratio.',video:'bufCap'},
@@ -293,12 +296,12 @@ const LEVELS={
    {id:'lowcap',t:'Thin Buffer',waves:['H9O2','O10H2','H11O3'],builds:2,kinds:['acid','base','pair'],card:'hh',gate:[2,3],beaker:{type:'hh',target:5.10,total:3},band:.3,refill:true},
    {id:'blood2',t:'Code Blue (blood)',waves:['H9O2','O8H2','H12O3'],builds:2,kinds:['acid','base','pair'],beaker:{type:'hh',pair:'blood',ha:60,a:1200,u:2e-5,V:0.1},band:[7.35,7.45],blasts:1,blastN:6},
    {id:'storm1b',t:'Equivalence Storm',waves:['H14O3','O15H3','H17O4'],builds:2,kinds:['acid','base','pair'],card:'hh',gate:[1,2,3],beaker:{type:'hh',target:6.50,total:5},speed:52,gap:.6,blasts:1,blastN:8},
-   {id:'final1b',t:'Master Buffer',tip:'The last wave ends with a 💀 <b>boss</b>: one blob of 10 OH⁻, like a drop of NaOH. Every catch by an acid side chips off one OH⁻. Get your acid sides full before it comes.',waves:['H13O3','O15H3','H17O4','O13H4','H4X'],boss:10,builds:2,kinds:['acid','base','pair'],card:'hh',gate:[2,4],beaker:{type:'hh',target:8.80,total:5},speed:54,gap:.55,blasts:2,blastN:8,refill:true}]}};
+   {id:'final1b',t:'Master Buffer',shop:true,tip:'The last wave ends with a 💀 <b>boss</b>: one blob of 10 OH⁻, like a drop of NaOH. Every catch by an acid side chips off one OH⁻. Get your acid sides full before it comes.',waves:['H13O3','O15H3','H17O4','O13H4','H4X'],boss:10,builds:2,kinds:['acid','base','pair'],card:'hh',gate:[2,4],beaker:{type:'hh',target:8.80,total:5},speed:54,gap:.55,blasts:2,blastN:8,refill:true}]}};
 /* defaults */
 for(const c of ['3A','1B'])for(const g of ['learn','siege'])LEVELS[c][g].forEach(l=>{Object.assign(l,Object.assign({perWave:1,speed:44,gap:.9,blasts:0,blastN:6,card:'pick',gate:[],star3:2,refill:false},Object.assign({},l)));
  if(!l.beaker)l.beaker=W3;if(!l.band)l.band=l.beaker.type==='water'?[6.0,8.0]:l.beaker.type==='buf'?[6.6,7.8]:0.25;l.course=c;l.learn=g==='learn'});
-const ENDLESS={'3A':{id:'endless',t:'Endless Siege',endless:true,boss:8,kinds:['acid','base','pair'],builds:2,perWave:1,card:'mix',beaker:W3,band:[6.0,8.0],blasts:1,blastN:6,refill:true,gap:.8,speed:44,gate:[],star3:0},
- '1B':{id:'endless',t:'Endless Siege',endless:true,boss:8,kinds:['acid','base','pair'],builds:2,perWave:1,card:'mix',beaker:{type:'hh',target:null,total:10},band:.25,blasts:1,blastN:6,refill:true,gap:.8,speed:44,gate:[],star3:0}};
+const ENDLESS={'3A':{id:'endless',t:'Endless Siege',endless:true,shop:true,boss:8,kinds:['acid','base','pair'],builds:2,perWave:1,card:'mix',beaker:W3,band:[6.0,8.0],blasts:1,blastN:6,refill:true,gap:.8,speed:44,gate:[],star3:0},
+ '1B':{id:'endless',t:'Endless Siege',endless:true,shop:true,boss:8,kinds:['acid','base','pair'],builds:2,perWave:1,card:'mix',beaker:{type:'hh',target:null,total:10},band:.25,blasts:1,blastN:6,refill:true,gap:.8,speed:44,gate:[],star3:0}};
 ENDLESS['3A'].course='3A';ENDLESS['1B'].course='1B';
 /* endless waves lean one way (a balanced wave just flips a buffer back and forth), and grow */
 /* from wave 3 weak acids join; every 5th wave ends with a titration boss */
@@ -338,11 +341,16 @@ function parseWave(s,seed){const n=waveCount(s),list=[],r=mulberry(seed);
 /* net units a wave adds if nothing is caught: + = OH⁻ (base), − = H₃O⁺ (acid) */
 function waveNet(s,def){const n=waveCount(s);return n.O+n.X*((def&&def.boss)||0)-n.H-n.W*WEAK}
 function newGame(def,seed){seed=seed||1;const G={def,seed,t:0,wave:0,nWaves:def.endless?Infinity:def.waves.length,spawn:[],spawnT:0,cr:[],towers:{},builds:def.builds,blasts:def.blasts,
- B:newBeaker(def),net:0,leaks:0,leakH:0,leakO:0,caught:0,score:0,state:'prep',uid:0,minPH:99,maxPH:-1,wrong:0,shown:0};if(G.B)G.band=bandOf(def,G.B);return G}
+ B:newBeaker(def),net:0,leaks:0,leakH:0,leakO:0,caught:0,score:0,coins:0,waveLeaks:0,state:'prep',uid:0,minPH:99,maxPH:-1,wrong:0,shown:0};if(G.B)G.band=bandOf(def,G.B);return G}
 function setBeaker(G,pid,ratio){const b=G.def.beaker;G.B=hhBeaker(pid,ratio,b.total);G.B.target=b.target!=null?b.target:G.target;G.band=bandOf(G.def,G.B)}
 function waveText(G,i){return G.def.endless?endlessWave(i+1):G.def.waves[i]}
 function startWave(G){const s=waveText(G,G.wave);G.spawn=parseWave(s,G.seed*31+G.wave);G.spawnT=0;G.state='wave';G.waveStr=s;G.speed=G.def.endless?Math.min(62,G.def.speed+G.wave*2):G.def.speed;G.gap=G.def.endless?Math.max(.45,G.def.gap-G.wave*.03):G.def.gap}
 function placeTower(G,pad,kind,pid,big){const cap=CAP[kind]*(big?2:1);G.towers[pad]={kind,pair:pid,cap,ha:kind==='acid'?cap:kind==='pair'?cap/2:0,a:kind==='base'?cap:kind==='pair'?cap/2:0,cd:0,fx:0};return G.towers[pad]}
+function upCost(T){const l=T.lv||0;return l>=SHOP.max?null:SHOP.up[l]}
+function buyBuild(G){if(!G.def.shop||G.coins<SHOP.build)return false;G.coins-=SHOP.build;G.builds++;return true}
+function upgradeTower(G,pad){const T=G.towers[pad],c=T&&upCost(T);if(c==null||!G.def.shop||G.coins<c)return false;G.coins-=c;T.lv=(T.lv||0)+1;
+ T.cap=T.kind==='pair'?Math.round(T.cap*1.5/2)*2:Math.round(T.cap*1.5);refill(G,pad);return true}
+function refillPaid(G,pad){if(!G.towers[pad]||!G.def.shop||G.coins<SHOP.refill)return false;G.coins-=SHOP.refill;refill(G,pad);return true}
 function refill(G,pad){const T=G.towers[pad];if(!T)return;T.ha=T.kind==='acid'?T.cap:T.kind==='pair'?T.cap/2:0;T.a=T.kind==='base'?T.cap:T.kind==='pair'?T.cap/2:0}
 /* blast: k 'sa' (cancels OH⁻) or 'sb' (cancels H₃O⁺). Returns {n, hit, left, kind}. Extra goes into the beaker. */
 function blast(G,k){const n=G.def.blastN,want=k==='sa'?['O','X']:['H'],list=G.cr.filter(c=>want.includes(c.k)&&!c.dead).sort((a,b)=>b.d-a.d),hits=[];let used=0;
@@ -355,18 +363,18 @@ function step(G,dt){const ev=[];if(G.state!=='wave')return ev;G.t+=dt;
  if(G.spawn.length){G.spawnT-=dt;if(G.spawnT<=0){const k=G.spawn.shift();G.cr.push({id:++G.uid,k,d:0,dead:0,wob:(G.uid*37)%100/100,n:k==='X'?G.def.boss:1});G.spawnT=G.gap;ev.push({k:'spawn'})}}
  for(const c of G.cr){if(c.dead)continue;c.d+=G.speed*dt*(c.k==='Na'||c.k==='Cl'?.8:c.k==='W'?.7:c.k==='X'?.5:1);
   if(c.d>=PLEN){c.dead=1;if(c.k==='H'||c.k==='O'||c.k==='W'||c.k==='X'){const acid=c.k==='H'||c.k==='W',amt=c.k==='W'?WEAK:c.n;leak(G.B,acid?'H':'O',amt);G.net+=acid?-amt:amt;
-    G.leaks+=c.k==='X'?c.n:1;if(c.k==='H'||c.k==='W')G.leakH++;else G.leakO+=c.k==='X'?c.n:1;const ph=phNow(G);ev.push({k:'leak',c,ph})}else ev.push({k:'spect',c})}}
+    G.leaks+=c.k==='X'?c.n:1;G.waveLeaks++;if(c.k==='H'||c.k==='W')G.leakH++;else G.leakO+=c.k==='X'?c.n:1;const ph=phNow(G);ev.push({k:'leak',c,ph})}else ev.push({k:'spect',c})}}
  for(const pad in G.towers){const T=G.towers[pad];T.cd-=dt;if(T.cd>0)continue;const [px,py]=PADS[pad];let best=null,dry=null;
   for(const c of G.cr){if(c.dead||c.k==='Na'||c.k==='Cl')continue;const [x,y]=posAt(c.d);if(Math.hypot(x-px,y-py)>RANGE)continue;
    const base=c.k==='O'||c.k==='X',can=base?T.ha>=1:T.a>=1;if(!can){if(!dry)dry=c;continue}if(!best||c.d>best.d)best=c}
   if(best){const base=best.k==='O'||best.k==='X';if(best.k==='X'){best.n--;if(best.n<=0){best.dead=1;best.by=pad}}else{best.dead=1;best.by=pad}
-   if(base){T.ha--;T.a++}else{T.a--;T.ha++}T.cd=RATE;G.caught++;G.score+=best.k==='X'?15:10;ev.push({k:'catch',pad:+pad,c:best,T})}
+   if(base){T.ha--;T.a++}else{T.a--;T.ha++}T.cd=RATE;G.caught++;G.score+=best.k==='X'?15:10;if(G.def.shop)G.coins+=best.k==='X'?2:1;ev.push({k:'catch',pad:+pad,c:best,T})}
   else if(dry&&!T.dryNote){T.dryNote=1;ev.push({k:'dry',pad:+pad,c:dry,T})}}
  G.cr=G.cr.filter(c=>!c.dead||false);
  const ph=phNow(G);G.minPH=Math.min(G.minPH,ph);G.maxPH=Math.max(G.maxPH,ph);
  if(!inBand(G,ph)){G.state='fail';ev.push({k:'fail',ph});return ev}
- if(!G.spawn.length&&!G.cr.length){G.wave++;G.score+=50;for(const p in G.towers)G.towers[p].dryNote=0;
-  if(G.wave>=G.nWaves){G.state='win';ev.push({k:'win'})}else{G.state='prep';G.builds+=G.def.perWave;ev.push({k:'wave',n:G.wave})}}
+ if(!G.spawn.length&&!G.cr.length){G.wave++;G.score+=50;let got=0;if(G.def.shop){got=5+(G.waveLeaks?0:5);G.coins+=got}G.waveLeaks=0;for(const p in G.towers)G.towers[p].dryNote=0;
+  if(G.wave>=G.nWaves){G.state='win';ev.push({k:'win'})}else{G.state='prep';G.builds+=G.def.perWave;ev.push({k:'wave',n:G.wave,coins:got})}}
  return ev}
 function stars(G){if(G.state!=='win')return 0;return 1+(G.wrong<=1&&!G.shown?1:0)+(G.leaks<=G.def.star3?1:0)}
 /*CORE-END*/

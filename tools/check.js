@@ -18,6 +18,7 @@ const K = new Function(core + `
 return {KW,PAIRS,PAIR,pKa2,SUBST,SUB,STRONG_ANION,BAD_PAIRS,parseSp,isConjPair,cardAcid,cardBase,cardPair,cardStrong,cardNeut,cardPH,cardPKa,cardRatio,cardHH,cardCap,cardFor,
  LEVELS,ENDLESS,parseWave,newGame,startWave,step,placeTower,refill,blast,setBeaker,phNow,beakerPH,solveH,HH,PADS,PAD_COVER,PLEN,CAP,leak,inBand,stars,hhBeaker,
  phAfter,phCurve,waterTwin,cardPredict,waveCount,waveNet,endlessWave,WEAK,
+ SHOP,buyBuild,upgradeTower,refillPaid,upCost,
  setRng:f=>{RNG=f},mulberry};`)();
 let fails = 0; const bad = m => { fails++; if (fails < 60) console.log('  ✗ ' + m); };
 const near = (a, b, t) => Math.abs(a - b) <= t;
@@ -169,6 +170,23 @@ for (const c of ['3A', '1B']) for (const g of ['learn', 'siege']) for (const l o
       if (!near(K.phNow(G), q.after, 1e-6)) bad(`${l.id} wave ${w + 1}: beaker ${K.phNow(G).toFixed(3)}, predicted ${q.after.toFixed(3)}`);
       if (G.state === 'fail') { bad(l.id + ' predict level fails with no towers'); break; } } }
   K.setRng(Math.random);
+}
+
+console.log('7c. Credits: earning and spending');
+{ const E = K.ENDLESS['3A'], G = K.newGame(E, 3); K.placeTower(G, 0, 'pair', 'acetic'); K.placeTower(G, 3, 'pair', 'acetic'); K.placeTower(G, 6, 'pair', 'acetic');
+  K.startWave(G); for (let t = 0; t < 300 && G.state === 'wave'; t += 0.05) K.step(G, 0.05);
+  if (G.state !== 'prep') bad('endless wave 1 should clear with three buffer towers (' + G.state + ')');
+  const want = G.caught + 5 + (G.leaks ? 0 : 5); if (G.coins !== want) bad(`credits after wave 1: ${G.coins}, expected ${want}`);
+  G.coins = 100; const T = G.towers[0], cap0 = T.cap; T.ha = 0; T.a = 1;
+  if (!K.upgradeTower(G, 0)) bad('upgrade refused with 100 credits'); if (G.coins !== 100 - K.SHOP.up[0]) bad('upgrade cost');
+  if (!(T.cap > cap0) || T.ha !== T.cap / 2 || T.a !== T.cap / 2) bad('upgrade should raise capacity and fill both sides evenly: ' + JSON.stringify(T));
+  K.upgradeTower(G, 0); if (K.upgradeTower(G, 0)) bad('upgrade past the max level'); if (T.lv !== K.SHOP.max) bad('tower level');
+  const b0 = G.builds; G.coins = K.SHOP.build - 1; if (K.buyBuild(G)) bad('bought a build without enough credits');
+  G.coins = K.SHOP.build; if (!K.buyBuild(G) || G.builds !== b0 + 1 || G.coins !== 0) bad('buy a build');
+  T.a = 0; G.coins = K.SHOP.refill; if (!K.refillPaid(G, 0) || T.a !== T.cap / 2 || G.coins !== 0) bad('paid refill');
+  for (const k of ['acid', 'base']) { const H = K.newGame(E, 1); H.coins = 999; K.placeTower(H, 1, k, 'acetic'); K.upgradeTower(H, 1); K.upgradeTower(H, 1); if (H.towers[1].cap !== 12) bad(k + ' tower at level 2 should hold 12, holds ' + H.towers[1].cap); }
+  const L = K.LEVELS['3A'].siege.find(l => l.id === 'drip'), D = K.newGame(L, 1); K.placeTower(D, 0, 'acid', 'acetic'); D.coins = 99; if (K.upgradeTower(D, 0) || K.buyBuild(D)) bad('no shop on a short level');
+  /* the same ratio at higher capacity keeps the pH the beaker would hold: an upgraded pair tower is still a 1:1 pair */
 }
 
 console.log('8. Bot plays every level (20 seeds)');
