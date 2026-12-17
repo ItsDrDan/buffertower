@@ -81,6 +81,15 @@ async function run() {
     ok(rp === true, tag + ': replay ' + rp);
     const nc = await page.evaluate(`(()=>{if(S.ov)ovHide();S.mode='siege';S.lv=0;buildModes();buildLv();loadLevel();const v=getComputedStyle(document.getElementById('hCoinsBox')).display;ovHide();return v==='none'})()`);
     ok(nc, tag + ': credits chip shows in a level without credits');
+    /* a missed pair comes back in the next build card, and a right answer clears it; 1B retry can keep the beaker */
+    const rv = await page.evaluate(`(()=>{S.mode='siege';S.lv=1;buildModes();buildLv();loadLevel();if(S.def.beaker.type==='hh'){ovHide();setupBeaker();let g=0;while(S.card&&g++<6){__ans();}if(S.ov)ovHide()}else ovHide();
+      const pid=S.course==='1B'?'formic':'hf';J.rev={pair:{due:Date.now()-1,step:0,c:S.course,pair:pid}};S.G.builds=3;S.def=Object.assign({},S.def,{card:'pick',kinds:['acid','base','pair']});
+      padTap(PADS.findIndex((_,i)=>!S.G.towers[i]));const pk=[...document.querySelectorAll('#ovBox .kind')].find(b=>b.dataset.k==='pair');if(!pk)return 'no buffer choice';pk.click();const sz=document.querySelector('#ovBox .sizes .kind');if(sz)sz.click();
+      if(!S.card||S.card.q.pair!==pid)return 'review pair not asked: '+(S.card&&S.card.q.pair);if(!/review/i.test(document.getElementById('ovBox').innerText))return 'no review label';
+      __ans();if(!J.rev.pair||J.rev.pair.step!==1)return 'review not moved to 3 days';if(S.ov)ovHide();
+      if(S.course==='1B'){S.lastBeaker={id:S.def.id,course:'1B',pid:'acetic',ratio:1.0,T:4.74};loadLevel();const b=document.getElementById('sameBtn');if(!b)return 'no same-beaker button';b.click();if(!S.G.B||S.G.B.pair!=='acetic')return 'same beaker not set'}
+      return true})()`);
+    ok(rv === true, tag + ': review ' + rv);
     ok(errs.length === 0, tag + ': console errors: ' + errs.slice(0, 3).join(' | '));
     await ctx.close();
   }

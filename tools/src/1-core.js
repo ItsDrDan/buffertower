@@ -105,15 +105,15 @@ function wrongFor(f,need){const s=SUB[f];if(!s)return null;const [,c,,w]=s;
  if(need==='sb'){if(c==='WB')return `${f} is a weak base: it ${w}. Only a little OH⁻: no blast.`;
   if(c==='SA'||c==='WA')return `${f} is an acid, not a base: it would add to the H₃O⁺ problem.`;if(c==='N')return `${f} ${w}.`}
  return null}
-function cardAcid(c){const p=pick(weakAcids(c)),pool=[...ofCat('SA'),...ofCat('WB'),...ofCat('N'),...ofCat('SB')].map(s=>s[0]);
+function cardAcid(c,pid){const p=weakAcids(c).find(x=>x.id===pid)||pick(weakAcids(c)),pool=[...ofCat('SA'),...ofCat('WB'),...ofCat('N'),...ofCat('SB')].map(s=>s[0]);
  let wrong=shuf(pool).slice(0,3);if(LOOKALIKE[p.acid]&&RNG()<.6)wrong=[LOOKALIKE[p.acid],...wrong.filter(x=>x!==LOOKALIKE[p.acid]).slice(0,2)];
  return mc({kind:'acid',topic:'Weak acids catch OH⁻',prompt:`Build an 🟠 <b>acid tower</b> to catch OH⁻. Which one is a <b>weak acid</b>?`,answer:p.acid,pair:p.id,
   wrong:wrong.map(f=>[f,wrongFor(f,'acid')]),hint:`Strong acids (${Object.keys(STRONG_ANION).join(', ')}, H₂SO₄) are blasts. A tower needs an acid that is <b>not</b> on the strong-acid list.`,
   why:`${p.acid} ${SUB[p.acid]?SUB[p.acid][3]:'is a weak acid'}. Your tower catches OH⁻: <b>${EQ.acid(p)}</b>. Each catch turns one ${p.acid} into its conjugate base, ${p.base}.`,method:'acid.strong',video:'strength'})}
 function baseOpt(p){return p.base}
-function cardBase(c){const p=pick(weakBases(c));const pool=[...Object.values(STRONG_ANION).map(a=>['ion',a]),...ofCat('SB').map(s=>['s',s[0]]),...weakAcids(c).filter(x=>x.id!==p.id).map(x=>['s',x.acid]),...ofCat('N').map(s=>['s',s[0]])];
+function cardBase(c,pid){const p=weakBases(c).find(x=>x.id===pid)||pick(weakBases(c));const pool=[...Object.values(STRONG_ANION).map(a=>['ion',a]),...ofCat('SB').map(s=>['s',s[0]]),...weakAcids(c).filter(x=>x.id!==p.id).map(x=>['s',x.acid]),...ofCat('N').map(s=>['s',s[0]])];
  const wrong=shuf(pool).slice(0,3).map(([k,f])=>[f,k==='ion'?`${f} is the conjugate base of ${ANION_OF[f]}, a <b>strong</b> acid. It is far too weak a base to pull H⁺ back, so it catches nothing.`:wrongFor(f,'base')]);
- return mc({kind:'base',topic:'Conjugate bases catch H₃O⁺',prompt:`Build a 🔵 <b>base tower</b> to catch H₃O⁺. Which one catches H₃O⁺?`,answer:baseOpt(p),pair:p.id,wrong,
+ return mc({kind:'base',topic:'Conjugate bases catch H₃O⁺',prompt:`Build a 🟢 <b>base tower</b> to catch H₃O⁺. Which one catches H₃O⁺?`,answer:baseOpt(p),pair:p.id,wrong,
   hint:`Look for the conjugate base of a <b>weak</b> acid (or a weak base like NH₃). Cl⁻, Br⁻, I⁻, NO₃⁻ and ClO₄⁻ come from strong acids and don’t catch H⁺.`,
   why:`${p.base} is the conjugate base of the weak acid ${p.acid}${p.salt?` (it goes in as the salt ${p.salt})`:''}. It catches H₃O⁺: <b>${EQ.base(p)}</b>.`,method:'acid.conj',video:'conj'})}
 /* wrong buffer pairs, each with its reason. A pair card asks for "a weak acid with its own conjugate base", so every one of these is wrong by definition. */
@@ -130,7 +130,7 @@ const BAD_PAIRS=[
  ['HNO₂ / NO₃⁻','Not a conjugate pair: HNO₂ and NO₃⁻ have different numbers of O atoms. HNO₂ goes with NO₂⁻ (and NO₃⁻ comes from the strong acid HNO₃).'],
  ['CH₃COOH / NaCl','NaCl gives Cl⁻, which comes from a strong acid and can’t catch H₃O⁺. CH₃COOH needs its own conjugate base, CH₃COO⁻.']];
 const pairTxt=p=>`${p.acid} / ${p.base}`;
-function cardPair(c){const p=pick(PAIRS.filter(x=>!x.body&&(c==='1B'||x.lvl==='3A')));
+function cardPair(c,pid){const ps=PAIRS.filter(x=>!x.body&&(c==='1B'||x.lvl==='3A')),p=ps.find(x=>x.id===pid)||pick(ps);
  return mc({kind:'pair',topic:'Buffer pairs',prompt:`Build a 🟣 <b>buffer tower</b>: pick a <b>weak acid with its own conjugate base</b>.`,answer:pairTxt(p),pair:p.id,wrong:shuf(BAD_PAIRS).slice(0,3),
   hint:`A buffer = a weak acid + its conjugate base. The two formulas differ by exactly <b>one H⁺</b> (one H and one charge), and the acid is <b>not</b> on the strong-acid list.`,
   why:`${p.acid} (weak acid) catches OH⁻ and ${p.base} (its conjugate base) catches H₃O⁺. They differ by one H⁺, so they are a conjugate pair.<br>${EQ.acid(p)}<br>${EQ.base(p)}`,method:'acid.buffer',video:'buffer'})}
@@ -228,7 +228,7 @@ function cardPredict(B,s,def){const n=waveCount(s),net=waveNet(s,def),after=phAf
 
 /* which cards each level can ask: 'pick' (tower kind decides), 'ph' (3A Lab check), 'hh' (1B Lab check) */
 function cardFor(kind,course,ctx){ctx=ctx||{};
- if(kind==='acid')return cardAcid(course);if(kind==='base')return cardBase(course);if(kind==='pair')return cardPair(course);
+ if(kind==='acid')return cardAcid(course,ctx.pair);if(kind==='base')return cardBase(course,ctx.pair);if(kind==='pair')return cardPair(course,ctx.pair);
  if(kind==='sa'||kind==='sb')return cardStrong(kind);if(kind==='neut')return cardNeut();
  if(kind==='ph')return ctx.live&&RNG()<.4?cardPH('live',ctx.live):!ctx.exact&&RNG()<.15?cardNeut():cardPH();
  if(kind==='hh'){const b=ctx.beaker;const r=ctx.exact?.9:RNG();if(b&&b.pair&&r<.5&&b.ha*b.u>1e-4&&b.a*b.u>1e-4){const q=cardHH(PAIR[b.pair],b.ha*b.u*1000,b.a*b.u*1000);if(q)return q}if(r<.65)return cardRatio();if(r<.8)return cardCap();return cardHH()}
