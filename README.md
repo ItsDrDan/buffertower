@@ -25,6 +25,9 @@ Every wrong pick explains itself, then shows Dr. Dan's class method card (`metho
 - Shared files from the live site: itsdrdan.css, chemparse.v2, tour.v2, calc.v1, mathfmt.v1, track.js, icons, embed.js (ddView), party.v1, methods.v1; present.js from finalexam.
 - Ka values: OpenStax Chemistry 2e, Appendix H (acids) and Appendix I (bases, Ka = Kw/Kb). Blood uses pKa 6.10 for H₂CO₃/HCO₃⁻ at body temperature, as Proton Swap! does.
 
+## Source
+Edit `tools/src/0-page.html`, `tools/src/1-core.js` and `tools/src/2-ui.js`, never `index.html`. Then `~/.local/node/bin/node tools/build.js` joins them into `index.html`.
+
 ## Check
 `~/.local/node/bin/node tools/check.js` loads the CORE block in Node and checks:
 1. every Ka against OpenStax, and every shown pKa

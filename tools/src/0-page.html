@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- ============================================================================
+ BUFFER TOWER DEFENSE  ·  ItsDrDan  ·  CHEM 3A • 1B  ·  acid–base tower defense (original design)
+ H₃O⁺ and OH⁻ creatures flow down glass tubing toward a beaker. Answer a card to build a tower on a pad:
+ 🟠 acid tower (weak acid, catches OH⁻), 🔵 base tower (conjugate base, catches H₃O⁺), 🟣 buffer tower (a weak acid with
+ its own conjugate base, catches both). Each catch flips one slot (HA ⇄ A⁻), so a tower runs out: buffer capacity.
+ 💥 Blasts are strong acids or bases: they cancel what is on the tube, and the extra overshoots into the beaker.
+ The beaker’s pH comes from the full charge balance (Proton Swap!'s solver) and must stay in its band.
+ Modes: 🎓 Buffer School → 🏰 Siege Levels → ♾️ Endless Siege.  CHEM 3A (Ch 12) and a 1B track (Henderson–Hasselbalch,
+ buffer capacity; Study Hub only, never Canvas). Version 1.0 (2026-12-16).
+ Built from game-template.html. Shared pieces: chemparse, tour.v2, track, present, icons, embed, party, methods.v1,
+ calc.v1, mathfmt.v1. Reused data: Proton Swap! SUBST, strong-acid list, Buffer Lab systems and solveH; Name That
+ Compound! acid-family look-alikes. tools/check.js checks the CORE block. Deep links: ?course=3A|1B&mode=learn|siege|endless&level=N
+============================================================================ -->
+<title>Buffer Tower Defense • ItsDrDan • CHEM 3A • 1B</title>
+<meta property="og:title" content="Buffer Tower Defense: Acids, Bases &amp; Buffers">
+<meta property="og:description" content="Build acid, base and buffer towers to keep the beaker's pH in its band. A CHEM 3A and 1B study game by Dr. Dan.">
+<meta property="og:image" content="https://itsdrdan.github.io/buffertower/share.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Buffer Tower Defense">
+<meta property="og:description" content="Build weak-acid, conjugate-base and buffer towers to keep the beaker's pH in range. A CHEM 3A and 1B study game by Dr. Dan.">
+<script src="https://itsdrdan.github.io/games/brand/chemparse.v2.js"></script>
+<script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script>
+<script>window.ddCalcOpts={hint:'.ov .dd-hint',top:'#tourSlot'};</script>
+<script src="https://itsdrdan.github.io/games/brand/calc.v1.js"></script>
+<script src="https://itsdrdan.github.io/games/brand/mathfmt.v1.js"></script>
+<script src="https://itsdrdan.github.io/games/track.js" defer></script>
+<script src="../finalexam/assets/present.js" defer></script>
+<script src="https://itsdrdan.github.io/games/brand/icons.js" defer></script>
+<script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
+<script src="https://itsdrdan.github.io/games/brand/party.v1.js" defer></script>
+<script src="https://itsdrdan.github.io/games/brand/methods.v1.js" defer></script>
+<style>
+:root{--ink:#22313b;--muted:#5c6a75;--line:#e4dfd3;--card:#fffefa;--blue:#4a9fd6}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);line-height:1.45;min-height:100vh;
+ background:radial-gradient(circle at 8% -5%,#dff0ff 0,transparent 38%),radial-gradient(circle at 95% 5%,#f1e6ff 0,transparent 34%),linear-gradient(120deg,#f3faff,#fffaf2 50%,#f7f1ff);background-attachment:fixed}
+button,input,select{font:inherit;color:inherit}.hidden{display:none!important}
+html{touch-action:manipulation}
+button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.app{max-width:1280px;margin:0 auto;padding:14px 14px 40px}
+.card{background:var(--card);border:1px solid #dfe8ef;border-radius:22px;box-shadow:0 8px 22px #2a5a7a10;padding:18px}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 26px;border-radius:24px;border:1px solid #d9e6f1;background:linear-gradient(115deg,#fff,#f0f8ff 55%,#f6efff);box-shadow:0 12px 30px #2a5a7a14}
+.badge{display:inline-block;background:#fff;border:1px solid #e3dccd;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:800}
+.hero h1{margin:6px 0 4px;font-size:clamp(30px,4.2vw,46px);line-height:1.08;font-weight:900;letter-spacing:-.02em}
+.hero h1 .a{color:#e0675a}.hero h1 .b{background:linear-gradient(90deg,#7b5cc4,#2f8fd0 60%,#43b6a8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.subtitle{margin:0;color:var(--muted);font-size:15.5px}
+.logo{width:96px;flex:0 0 96px}.logo svg{display:block;width:100%;height:auto}
+.course{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.course button{min-height:44px;padding:6px 14px;border-radius:999px;border:2px solid #cfdbe6;background:#fff;font-weight:900;cursor:pointer}
+.course button.on{background:#263840;color:#fff;border-color:#263840}
+/* modes */
+.modes>.dd-group,.modes>.dd-mgroup>.dd-group{grid-column:1/-1;margin:6px 0 0}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
+.mode{cursor:pointer;text-align:left;border:2px solid var(--ma);border-bottom-width:5px;border-radius:16px;background:linear-gradient(145deg,#ffffffa6,var(--mb));padding:10px 12px;display:grid;grid-template-columns:44px 1fr;column-gap:10px;align-items:center;min-height:64px;box-shadow:0 4px 12px #2634400d;transition:transform .15s,box-shadow .15s}
+.mode:hover{transform:translateY(-3px);box-shadow:0 10px 20px #26344018}
+.mode.on{outline:3px solid var(--ma);outline-offset:3px}
+.mode .ic{grid-row:span 2;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--ma);color:#fff;font-size:22px}
+.mode b{font-size:17px;line-height:1.2}.mode small{font-size:12px;color:#4c5a65;font-weight:600}
+/* layout */
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"card ref" "card jour" "card vid";gap:14px;align-items:start;margin-top:10px}
+#practice{grid-area:card;position:relative;overflow:hidden}#refPanel{grid-area:ref}#journey{grid-area:jour}#videoPanel{grid-area:vid}
+#practice:before{content:'';position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,#e0675a,#f7c968,#43b6a8,#2f8fd0,#ad8cce)}
+.toprow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toprow h2{margin:0;font-size:25px;font-weight:900;flex:1 1 auto;line-height:1.15}.toprow h2 small{display:block;font-size:13.5px;color:var(--muted);font-weight:700}
+.dd-btn-quiet[aria-pressed=false]{opacity:.6}
+.stat{display:inline-flex;flex-direction:column;align-items:center;min-width:70px;padding:5px 10px;border-radius:14px;line-height:1.05}
+.stat b{font-size:21px;font-weight:900}.stat small{font-size:11.5px;font-weight:800;color:#4c5a65}
+.s1{background:#e5f6ea}.s2{background:#fff1d1}.s3{background:#efe8fb}.pop b{animation:pop .45s}@keyframes pop{40%{transform:scale(1.35)}}
+.hud{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;margin:10px 0 8px}
+.goal{flex:1 1 230px;display:flex;align-items:center;gap:8px;background:#f2f8ff;border:2px solid #cfe2f3;border-radius:14px;padding:6px 12px;font-weight:800;font-size:15px;min-height:48px}
+.lvrow{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 6px;margin:6px 0 0;scrollbar-width:thin}
+.lv{flex:0 0 auto;min-width:46px;min-height:46px;border-radius:12px;border:2px solid #d8d1c2;background:#fff;font-weight:900;cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;padding:3px 6px}
+.lv small{font-size:10.5px;color:#c9962b;letter-spacing:-.5px}
+.lv.on{background:#263840;color:#fff;border-color:#263840}.lv.on small{color:#f7c968}
+/* play area: the stage keeps one shape, so nothing under a finger ever moves */
+.play{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media(min-width:1100px){.play{grid-template-columns:min(440px,calc((var(--ddVh,1vh)*100 - 150px)*.643)) minmax(0,1fr);align-items:start}}
+.stagecol{min-width:0;width:100%;max-width:min(460px,calc((var(--ddVh,1vh)*100 - 150px)*.643));min-width:min(100%,300px);margin:0 auto}
+.meter{height:58px;overflow:hidden;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:14px;background:#f4fbf6;border:2px solid #bfe3c8;font-weight:800;font-size:15px;margin-bottom:8px;line-height:1.25}
+.meter .ph{font-size:22px;font-weight:900;white-space:nowrap}.meter .tg{margin-left:auto;font-size:13px;color:var(--muted);text-align:right;white-space:nowrap}
+.meter .msg{font-size:13.5px;font-weight:700;color:#41505b;flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.meter.warn{background:#fff6e6;border-color:#f0cf86}.meter.bad{background:#fdeeed;border-color:#e6a49d}
+.stage{position:relative;width:100%;aspect-ratio:360/560;border-radius:20px;overflow:hidden;box-shadow:inset 0 0 0 2px #d6e4ee,0 6px 0 #cbd9e4;background:#f6fbff;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pad{position:absolute;width:clamp(44px,13%,58px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:0;background:transparent;cursor:pointer;padding:0;z-index:2}
+.pad:focus-visible{outline:4px solid #f7c968;outline-offset:0}
+.pad:disabled{cursor:default}
+.ov{position:absolute;inset:0;z-index:6;display:flex;align-items:flex-start;justify-content:center;padding:10px;background:#1d2430a8;border-radius:20px}
+.ov .box{background:#fffefa;border-radius:18px;padding:14px 16px;max-width:440px;width:100%;max-height:100%;overflow:auto;box-shadow:0 10px 30px #0005;text-align:center}
+.ov h3{margin:2px 0 6px;font-size:21px;font-weight:900;line-height:1.15}
+.ov p{margin:6px 0;font-size:15px;text-align:left}
+.ov .ovk{margin:0;font-size:12.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#7b5cc4;text-align:center}
+.ov .ovgoal{background:#f2f8ff;border:2px solid #cfe2f3;border-radius:12px;padding:8px 12px;font-weight:800;text-align:center;font-size:14.5px}
+.ov .stars{font-size:34px;letter-spacing:4px;color:#f0b429;margin:2px 0}
+.ov .dd-btn{margin-top:8px;width:100%}.ov .row2{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.ov .prompt{font-size:16.5px;font-weight:800;text-align:left;margin:4px 0 8px}
+.kinds{display:grid;gap:8px;margin:8px 0}
+.kind{display:grid;grid-template-columns:40px 1fr;column-gap:10px;align-items:center;text-align:left;min-height:56px;border:2px solid var(--kc);border-bottom-width:4px;border-radius:14px;background:#fff;padding:6px 10px;cursor:pointer}
+.kind i{grid-row:span 2;width:36px;height:36px;border-radius:10px;background:var(--kc);display:grid;place-items:center;font-style:normal;color:#fff;font-weight:900;font-size:18px}
+.kind b{font-size:16px}.kind small{font-size:12.5px;color:#4c5a65;font-weight:600}
+.nopts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 4px}
+.nopt{min-height:52px;border:2px solid #dcd6c8;border-bottom-width:4px;border-radius:14px;background:#fff;font-weight:800;font-size:15.5px;cursor:pointer;padding:6px 8px;line-height:1.2}
+.nopt:hover:not(:disabled){border-color:var(--blue)}.nopt.sel{border-color:var(--blue);background:#eaf5fd}
+.nopt.right{border-color:#4fa36a;background:#e8f7ec}.nopt.wrong{border-color:#d9776f;background:#fdeeed;opacity:.8}
+.numrow{display:flex;gap:8px;align-items:center;margin:6px 0}
+.num{flex:1;min-width:0;min-height:52px;font-size:19px;font-weight:700;border:2px solid #9fb6c8;border-radius:14px;padding:8px 12px}
+.unit{font-weight:800}
+.cardbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.cardbtns .dd-btn{margin-top:0;flex:2 1 110px;width:auto}
+.cardbtns>*{min-height:48px;flex:1 1 76px;white-space:nowrap}
+.dd-btn-soft.hintmc{background:var(--amber,#fff3c9);border-color:var(--amber-line,#efd27a);color:var(--amber-ink,#6b4e00)}
+.nfb{text-align:left;font-size:14.5px;line-height:1.45}.nfb:empty{display:none}
+.nfb .good,.nfb .bad,.nfb .hintx{border-radius:12px;padding:8px 12px;margin-top:6px}
+.nfb .good{border-left:6px solid #4fa36a;background:#e6f6ea}.nfb .bad{border-left:6px solid #d9776f;background:#fdecea}.nfb .hintx{border-left:6px solid #efc94c;background:#fff5d2}
+.tip{font-size:13px;color:var(--muted);margin:4px 2px}
+.actrow{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:8px;margin-top:10px}
+.actrow>*{min-height:54px}
+.sidecol h3{margin:0 0 8px;font-size:18px;font-weight:900}
+.opts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 12px;font-size:13.5px;font-weight:700}
+.legend span{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #e6e0d2;border-radius:10px;padding:4px 8px}
+.legend i{flex:0 0 18px;height:18px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:900;font-size:13px}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:300px;overflow:auto}
+.log li{background:#fff;border:1px solid #e6e0d2;border-left:5px solid #8fd8c8;border-radius:12px;padding:6px 10px;font-size:14px}
+.log li.bad{border-left-color:#e6a49d}.log li.warn{border-left-color:#f0cf86}.log li.empty{color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* side panels */
+.side{padding:0}.side>summary{cursor:pointer;list-style:none;padding:12px 16px;font-weight:900;font-size:17px;min-height:48px;display:flex;align-items:center;gap:8px;border-radius:22px}
+.side>summary::-webkit-details-marker{display:none}.side>summary:after{content:'▸';margin-left:auto;transition:transform .15s}.side[open]>summary:after{transform:rotate(90deg)}
+.side>.body{padding:6px 16px 14px}
+#refPanel>summary{background:linear-gradient(120deg,#f2ecff,#eaf5ff)}#videoPanel>summary{background:linear-gradient(120deg,#fff1e6,#fdeef2)}#journey>summary{background:linear-gradient(120deg,#fff8e6,#eef6ff)}
+.refcard{background:#fff;border:1px solid #e6e0d2;border-left:5px solid #82afd2;border-radius:12px;padding:7px 10px;font-size:13.5px;margin-bottom:7px}
+.pktab{width:100%;border-collapse:collapse;font-size:13px}.pktab td{padding:2px 4px;border-bottom:1px solid #eee}.pktab td:last-child{text-align:right;font-weight:800}
+.xprow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-weight:800;font-size:14px}
+.track{height:12px;background:#ece5d6;border-radius:99px;overflow:hidden}.fill{height:100%;width:0;background:linear-gradient(90deg,#8fd8c8,#f7c968);transition:width .3s}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px}
+.bdg{border:2px dashed #d5dce2;border-radius:12px;padding:7px 9px;font-size:12.5px;opacity:.55;background:#fff}.bdg.got{opacity:1;border:2px solid #f0cf86;background:#fff8e6}.bdg b{display:block;font-size:13.5px}
+.vidcard{background:linear-gradient(120deg,#fff7ef,#fdf0f4);border:1px solid #f1d9cf;border-radius:14px;padding:9px 12px;margin-bottom:10px}
+.vidcard small{display:block;font-size:11.5px;font-weight:900;text-transform:uppercase;color:#c0645a}
+.vwrap{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#222}.vwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,30px);opacity:0;background:#fff8e6;border:3px solid #f0cf86;border-radius:16px;padding:12px 18px;font-weight:800;pointer-events:none;transition:.3s;z-index:50;max-width:92vw;text-align:center}.toast.on{opacity:1;transform:translate(-50%,0)}
+.confetti{position:fixed;top:-20px;width:10px;height:14px;border-radius:2px;animation:fall 3s linear forwards;z-index:40;pointer-events:none}@keyframes fall{to{transform:translateY(calc(var(--ddVh,1vh)*105)) rotate(720deg)}}
+.linkbtn{border:0;background:none;padding:0;color:#2f7fbf;font-weight:800;cursor:pointer;text-decoration:underline}
+@media(max-width:1000px){.main{grid-template-columns:1fr;grid-template-areas:"card" "ref" "jour" "vid"}}
+.logo img{display:block;width:100%;height:auto}.logo img+svg{display:none}
+.mode .ic img{width:52px;height:52px;margin:-5px;display:block;border-radius:12px}.mode .ic.art{background:none}
+.bdg{display:grid;grid-template-columns:40px 1fr;column-gap:8px;align-items:center}.bdg img{width:40px;height:40px;grid-row:span 2;filter:grayscale(1);opacity:.7}.bdg.got img{filter:none;opacity:1}.bdg .bt{min-width:0}
+.ov .scene{display:block;width:calc(100% + 32px);margin:-14px -16px 8px;height:auto;max-height:170px;object-fit:cover;border-radius:18px 18px 0 0}
+.ov .por{display:block;width:96px;height:96px;margin:0 auto -4px}
+@media(max-width:700px){.ov .scene{max-height:96px}.ov .por{width:64px;height:64px}.app{padding:10px}.hero{padding:12px 14px}.subtitle{display:none}.logo{width:64px;flex-basis:64px}
+ #practice{padding:12px 10px}.toprow h2{font-size:21px}.stat{min-width:58px;padding:4px 6px}.stat b{font-size:18px}.hud{gap:6px;margin:8px 0 6px}
+ .goal{font-size:14px;flex-basis:100%;min-height:42px}.meter{padding:4px 10px}.meter .ph{font-size:19px}.nopt{font-size:14.5px}
+ .ov{bottom:auto;min-height:100%}.ov .box{max-height:none}.stage.ovopen{overflow:visible;z-index:7}}
+@media(max-width:380px){.nopts{grid-template-columns:1fr}.nopt{min-height:46px}.actrow{grid-template-columns:1fr 1fr}.actrow #mainBtn{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://itsdrdan.github.io/games/brand/itsdrdan.css">
+</head><body>
+<div class="toast" id="toast" role="status"></div>
+<div class="app">
+<section class="hero"><div>
+ <span class="badge">🛡️ Acids, Bases &amp; Buffers • ItsDrDan • CHEM 3A • 1B</span>
+ <h1><span class="a">Buffer</span> <span class="b">Tower Defense</span></h1>
+ <p class="subtitle">Build acid, base and buffer towers to keep the beaker’s pH in range.</p>
+ <div class="course" id="coursePick"></div>
+</div>
+<div class="logo" aria-hidden="true"><img src="assets/logo.webp" alt="" width="96" height="96" onerror="this.remove()"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="46" fill="#f3eeff" stroke="#cdbbec" stroke-width="3"/>
+ <path d="M14 22h40v12H34v14" fill="none" stroke="#b9d7ec" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 22h40v12H34v14" fill="none" stroke="#eef8ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+ <circle cx="24" cy="22" r="5" fill="#e5544b"/><circle cx="46" cy="22" r="5" fill="#3d7fd6"/>
+ <path d="M22 56h28v18a8 8 0 0 1-8 8H30a8 8 0 0 1-8-8z" fill="#fff" stroke="#7b8fa0" stroke-width="3"/><path d="M24.5 64h23v10a6 6 0 0 1-6 6h-11a6 6 0 0 1-6-6z" fill="#5db85a"/>
+ <path d="M66 40h10M68 40v10l-8 16a4 4 0 0 0 4 6h14a4 4 0 0 0 4-6l-8-16V40" fill="#fff" stroke="#7b5cc4" stroke-width="3" stroke-linejoin="round"/><path d="M62 62h22l2 4a4 4 0 0 1-4 6H64a4 4 0 0 1-4-6z" fill="#ad8cce"/></svg></div>
+</section>
+<ol class="dd-steps" aria-label="How to play"><li><i>1</i><span>Tap a pad to build</span></li><li><i>2</i><span>Answer to earn the tower</span></li><li><i>3</i><span>Keep pH in the <b>band</b></span></li></ol>
+<div class="dd-help"><span id="tourSlot"></span><details class="dd-tips"><summary>More tips</summary><ul>
+ <li>New here? <b>Buffer School</b>, then <b>Siege Levels</b>, then <b>Endless Siege</b>.</li>
+ <li>🟠 Acid towers catch OH⁻. 🔵 Base towers catch H₃O⁺. 🟣 Buffer towers catch both.</li>
+ <li>Each catch turns HA into A⁻ (or back). A tower that runs out of one side lets that kind through: <b>buffer capacity</b>.</li>
+ <li>💥 Blasts are strong acids or bases: they cancel what is on the tube, and anything extra falls into the beaker.</li>
+ <li>A wrong pick costs nothing but a star, and it tells you why it’s wrong.</li></ul></details></div>
+<nav class="modes dd-modes-wide" id="modes" aria-label="Choose a mode"></nav>
+<div class="main">
+<section class="card" id="practice">
+ <div class="toprow"><h2 id="modeTitle">Buffer School</h2></div>
+ <div class="lvrow" id="lvRow" role="group" aria-label="Levels"></div>
+ <div class="hud" id="hud"><span class="stat s1"><b id="hScore">0</b><small>⭐ Score</small></span><span class="stat s2"><b id="hBuilds">0</b><small>🧱 Builds</small></span><span class="stat s3"><b id="hWave">1/1</b><small>🌊 Wave</small></span><div class="goal" id="goal"></div></div>
+ <div class="play">
+  <div class="stagecol" id="stagecol">
+   <div class="meter" id="meter"></div>
+   <div class="stage" id="stage"><canvas id="cv" aria-hidden="true"></canvas><div id="pads"></div>
+    <div class="ov hidden" id="ov" role="region" aria-labelledby="ovT"><div class="box" id="ovBox"></div></div></div>
+   <div class="actrow" id="actRow"><button type="button" class="dd-btn" id="mainBtn">▶ Start wave 1</button><button type="button" class="dd-btn-soft dd-hint" id="playHint">💡 Hint</button><button type="button" class="dd-btn-soft" id="blastBtn" style="background:#fde8e4;border-color:#efb3a8">💥 Blast</button></div>
+   <div class="sr" id="sr" role="status" aria-live="polite"></div>
+  </div>
+  <div class="sidecol"><div class="opts"><button type="button" class="dd-btn-quiet" id="speedBtn" aria-pressed="false">⏩ Fast</button><button type="button" class="dd-btn-quiet" id="sndBtn" aria-pressed="true">🔊 Sound</button></div>
+   <div class="legend" aria-label="What the pieces are"><span><i style="background:#e5544b">+</i>H₃O⁺ (acid)</span><span><i style="background:#3d7fd6">−</i>OH⁻ (base)</span><span><i style="background:#f29a44">A</i>Acid tower</span><span><i style="background:#2f9e94">B</i>Base tower</span><span><i style="background:#8b6bd0">⇄</i>Buffer tower</span><span><i style="background:#b9c2cb;font-size:10px">Na</i>Spectator</span></div>
+   <h3>📜 Reaction log</h3><ol class="log" id="log"></ol><p class="tip" id="sideTip"></p></div>
+ </div>
+</section>
+<details class="card side" id="refPanel"><summary>🧠 Reference</summary><div class="body" id="refBody"></div></details>
+<details class="card side" id="journey"><summary>🧭 Chemistry Journey <span class="badge" id="jChip" style="margin-left:auto;margin-right:6px">Level 1</span></summary><div class="body">
+ <div class="xprow"><span id="lvl">Level 1</span><div class="track"><div class="fill" id="xpFill"></div></div><span id="xpTxt">0 / 100 XP</span></div>
+ <div class="badges" id="badges"></div><button class="dd-btn-quiet" id="resetBtn" style="margin-top:10px">Reset progress</button></div></details>
+<details class="card side" id="videoPanel"><summary>🎥 Learn with Dr. Dan</summary><div class="body"><div class="vidcard" id="vidCard"></div><div class="vwrap"><iframe id="player" title="Dr. Dan video" loading="lazy" allow="encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe></div></div></details>
+</div></div>
+<script>
