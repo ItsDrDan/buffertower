@@ -688,16 +688,23 @@ function bgLayer(){if(BG&&BG.width===cv.width&&BG.height===cv.height)return BG;B
  g=b.createLinearGradient(0,414,0,554);g.addColorStop(0,'#e3d9c2');g.addColorStop(1,'#cbbfa5');b.fillStyle=g;b.beginPath();b.roundRect?b.roundRect(10,414,340,136,24):b.rect(10,414,340,136);b.fill();
  b.save();b.beginPath();b.roundRect?b.roundRect(10,414,340,136,24):b.rect(10,414,340,136);b.clip();b.strokeStyle='rgba(120,100,70,.28)';b.lineWidth=1;
   for(let y=414,row=0;y<560;y+=17,row++){b.beginPath();b.moveTo(0,y);b.lineTo(BW,y);b.stroke();for(let x=(row%2)*14;x<BW;x+=28){b.beginPath();b.moveTo(x,y);b.lineTo(x,y+17);b.stroke()}}b.restore();
- /* the channel: shadow, side wall, stone rim with mortar, dark wet floor */
- const tp=(dx,dy)=>{b.beginPath();PATH.forEach(([x,y],i)=>i?b.lineTo(x+dx,y+dy):b.moveTo(x+dx,y+dy))};b.lineJoin='round';b.lineCap='round';
- b.save();b.shadowColor='rgba(15,40,15,.5)';b.shadowBlur=12;b.shadowOffsetY=7;tp(0,0);b.strokeStyle='#6b5f4b';b.lineWidth=42;b.stroke();b.restore();
- tp(0,4);b.strokeStyle='#857660';b.lineWidth=41;b.stroke();
- tp(0,0);b.strokeStyle='#d8cba8';b.lineWidth=39;b.stroke();
- tp(0,0);b.setLineDash([1.4,9]);b.strokeStyle='rgba(110,90,60,.55)';b.lineWidth=39;b.stroke();b.setLineDash([]);
- tp(0,0);b.strokeStyle='#7d6f58';b.lineWidth=29;b.stroke();
- tp(0,2.5);b.strokeStyle='#245b86';b.lineWidth=26;b.stroke();
- tp(0,4);b.strokeStyle='#3d8fc4';b.lineWidth=19;b.stroke();
- tp(0,5);b.strokeStyle='rgba(150,215,255,.35)';b.lineWidth=8;b.stroke();
+ /* the channel, seen from above and a little south: a soft ground shadow, the outer stone wall face on the near side,
+    a beveled rim with mortar seams, then the cut itself: the far inner wall shows above the waterline, with a wet dark
+    line where the water meets it, and the water is deeper blue at the edges and bright in the middle */
+ const CP=PATH.slice(0,-1).concat([[180,424]]),tp=(dx,dy,c)=>{c=c||b;c.beginPath();CP.forEach(([x,y],i)=>i?c.lineTo(x+dx,y+dy):c.moveTo(x+dx,y+dy))};b.lineJoin='round';b.lineCap='butt';
+ b.save();b.shadowColor='rgba(15,40,15,.55)';b.shadowBlur=14;b.shadowOffsetY=8;tp(0,2);b.strokeStyle='#6b5f4b';b.lineWidth=42;b.stroke();b.restore();
+ tp(0,6);b.strokeStyle='#6f624e';b.lineWidth=42;b.stroke();tp(0,3.5);b.strokeStyle='#8a7b63';b.lineWidth=42;b.stroke();
+ tp(0,-1);b.strokeStyle='#f3ead2';b.lineWidth=40;b.stroke();tp(0,.4);b.strokeStyle='#d8cba8';b.lineWidth=39.4;b.stroke();
+ tp(0,0);b.setLineDash([1.4,9]);b.strokeStyle='rgba(110,90,60,.5)';b.lineWidth=39;b.stroke();b.setLineDash([]);
+ tp(0,1.2);b.strokeStyle='rgba(255,250,235,.75)';b.lineWidth=31;b.stroke();
+ {const T=document.createElement('canvas');T.width=BG.width;T.height=BG.height;const t=T.getContext('2d');t.setTransform(DPR*SC,0,0,DPR*SC,0,0);t.lineJoin='round';t.lineCap='butt';
+  const st=(dy,w,col,dash)=>{tp(0,dy,t);t.strokeStyle=col;t.lineWidth=w;if(dash)t.setLineDash(dash);t.stroke();t.setLineDash([])};
+  st(0,29,'#5b4e3d');t.globalCompositeOperation='source-atop';
+  st(-3,29,'rgba(255,235,190,.22)');st(0,29,'rgba(35,25,15,.35)',[1,7]);
+  st(5.2,29,'rgba(8,18,30,.55)');st(6.6,29,'#1d5a8c');st(7.2,22,'#2f7cb8');st(7.6,14,'#3f95cf');st(8,5,'rgba(170,228,255,.5)');
+  b.save();b.setTransform(1,0,0,1,0,0);b.drawImage(T,0,0);b.restore()}
+ /* a stone spout lip where the channel pours into the beaker */
+ {const sx=180,sy=424;b.fillStyle='#6f624e';ell(b,sx,sy+3,21,6.5);b.fill();b.fillStyle='#d8cba8';ell(b,sx,sy,21,6);b.fill();b.fillStyle='#1d5a8c';ell(b,sx,sy+1.5,13.5,3.6);b.fill();b.fillStyle='rgba(170,228,255,.5)';ell(b,sx,sy+1.5,5,1.4);b.fill();b.lineCap='round'}
  /* stone build plates */
  PADS.forEach(([px,py])=>{b.save();b.shadowColor='rgba(15,40,15,.45)';b.shadowBlur=7;b.shadowOffsetY=4;b.fillStyle='#7b7266';ell(b,px,py+5,21,13);b.fill();b.restore();
   b.fillStyle='#8e8576';b.fillRect(px-21,py,42,5);ell(b,px,py+5,21,13);b.fill();
@@ -724,12 +731,13 @@ function universal(pH){const C=[[0,'#d93b3b'],[2,'#ee6a3a'],[4,'#f4a53b'],[5.5,'
  const mix=(x,y)=>Math.round(parseInt(x,16)+(parseInt(y,16)-parseInt(x,16))*t).toString(16).padStart(2,'0');
  return '#'+mix(ca.slice(1,3),cb.slice(1,3))+mix(ca.slice(3,5),cb.slice(3,5))+mix(ca.slice(5,7),cb.slice(5,7))}
 function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
+function flowPath(){cx.beginPath();PATH.slice(0,-1).concat([[180,415]]).forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y))}
 function tubePath(){cx.beginPath();PATH.forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y))}
 function draw(){const G=S.G;if(!cv.width)return;const now=performance.now()/1000;cx.setTransform(1,0,0,1,0,0);cx.drawImage(bgLayer(),0,0);cx.setTransform(DPR*SC,0,0,DPR*SC,0,0);
  const shake=S.fx.shake>0?Math.sin(now*60)*S.fx.shake*2.5:0;cx.save();cx.translate(shake,0);
  /* flowing liquid in the channel */
- cx.lineJoin='round';cx.lineCap='round';cx.save();cx.translate(0,4);tubePath();cx.strokeStyle='rgba(200,240,255,.55)';cx.lineWidth=2.2;cx.setLineDash([4,18]);cx.lineDashOffset=-now*26;cx.stroke();
- tubePath();cx.strokeStyle='rgba(120,200,255,.35)';cx.lineWidth=5;cx.setLineDash([10,30]);cx.lineDashOffset=-now*18;cx.stroke();cx.setLineDash([]);cx.restore();
+ cx.lineJoin='round';cx.lineCap='round';cx.save();cx.translate(0,7.4);flowPath();cx.strokeStyle='rgba(200,240,255,.55)';cx.lineWidth=2.2;cx.setLineDash([4,18]);cx.lineDashOffset=-now*26;cx.stroke();
+ flowPath();cx.strokeStyle='rgba(120,200,255,.35)';cx.lineWidth=5;cx.setLineDash([10,30]);cx.lineDashOffset=-now*18;cx.stroke();cx.setLineDash([]);cx.restore();
  /* the swirling portal in the cave */
  {const g=cx.createRadialGradient(3,62,1,3,62,16);const p=.6+.4*Math.sin(now*3);g.addColorStop(0,`rgba(214,170,255,${.9*p})`);g.addColorStop(.5,'rgba(130,80,220,.45)');g.addColorStop(1,'rgba(40,20,80,0)');cx.fillStyle=g;cx.beginPath();cx.arc(3,62,16,0,7);cx.fill();
   if(!RM){cx.strokeStyle='rgba(230,210,255,.7)';cx.lineWidth=1.2;for(let i=0;i<3;i++){cx.beginPath();cx.arc(3,62,5+i*3.5,now*(2+i)+i*2,now*(2+i)+i*2+2.2);cx.stroke()}}}
@@ -766,21 +774,41 @@ function draw(){const G=S.G;if(!cv.width)return;const now=performance.now()/1000
   cx.strokeStyle='#f7c948';cx.lineWidth=2;cx.stroke();cx.fillStyle='#fff';cx.font='900 21px Inter,system-ui,sans-serif';cx.textAlign='center';cx.fillText(bn.s,BW/2,y+(bn.sub?2:7));
   if(bn.sub){cx.font='800 10px Inter,system-ui,sans-serif';cx.fillStyle='#ffe28a';cx.fillText(bn.sub,BW/2,y+15)}cx.globalAlpha=1}
  if(S.paused&&!S.ov&&G.state==='wave'){cx.fillStyle='#1d243077';cx.fillRect(0,0,BW,BH);cx.fillStyle='#fff';cx.font='900 26px Inter,system-ui,sans-serif';cx.textAlign='center';cx.fillText('Paused',BW/2,BH/2)}}
-/* a glass beaker seen from a little above: back rim, liquid with a surface, rising bubbles, front glass */
-function drawBeaker(ph,now){const bx=122,by=440,bw=116,bh=100,cxm=bx+bw/2,col=universal(ph),liq=by+26,rx=bw/2;
- cx.fillStyle='rgba(30,40,30,.32)';ell(cx,cxm+4,by+bh+3,rx+8,9);cx.fill();
- cx.fillStyle='rgba(235,245,255,.55)';cx.beginPath();cx.moveTo(bx,by);cx.lineTo(bx,by+bh-10);cx.ellipse(cxm,by+bh-10,rx,10,0,Math.PI,0,true);cx.lineTo(bx+bw,by);cx.closePath();cx.fill();
- cx.strokeStyle='rgba(120,140,160,.6)';cx.lineWidth=1.5;ell(cx,cxm,by,rx,9);cx.stroke();
- const g=cx.createLinearGradient(bx,0,bx+bw,0);g.addColorStop(0,shade(col,-.25));g.addColorStop(.35,shade(col,.15));g.addColorStop(1,shade(col,-.35));cx.fillStyle=g;cx.globalAlpha=.9;
- cx.beginPath();cx.moveTo(bx+3,liq);cx.lineTo(bx+3,by+bh-10);cx.ellipse(cxm,by+bh-10,rx-3,9,0,Math.PI,0,true);cx.lineTo(bx+bw-3,liq);cx.closePath();cx.fill();cx.globalAlpha=1;
- const wob=Math.sin(now*3)*(1+S.fx.ripple*4);cx.fillStyle=shade(col,.35);ell(cx,cxm,liq+wob*.3,rx-3,7+S.fx.ripple*2);cx.fill();cx.strokeStyle=shade(col,.55);cx.lineWidth=1;cx.stroke();
- if(!RM){cx.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<7;i++){const t=(now*(14+i*3)+i*23)%(bh-34),x=bx+14+((i*37)%(bw-28))+Math.sin(now*2+i)*2;cx.beginPath();cx.arc(x,by+bh-12-t,1.2+(i%3)*.6,0,7);cx.fill()}}
- const hg=cx.createLinearGradient(bx,0,bx+26,0);hg.addColorStop(0,'rgba(255,255,255,.75)');hg.addColorStop(1,'rgba(255,255,255,0)');cx.fillStyle=hg;cx.fillRect(bx+5,by+6,18,bh-22);
- cx.strokeStyle='#6f8597';cx.lineWidth=2.5;cx.beginPath();cx.moveTo(bx,by);cx.lineTo(bx,by+bh-10);cx.ellipse(cxm,by+bh-10,rx,10,0,Math.PI,0,true);cx.lineTo(bx+bw,by);cx.stroke();
- cx.strokeStyle='#8ea3b4';cx.lineWidth=3;cx.beginPath();cx.ellipse(cxm,by,rx,9,0,0,Math.PI);cx.stroke();
- for(let i=1;i<4;i++){cx.strokeStyle='rgba(90,110,130,.5)';cx.lineWidth=1;cx.beginPath();cx.moveTo(bx+bw-16,by+bh-16-i*18);cx.lineTo(bx+bw-6,by+bh-16-i*18);cx.stroke()}
- cx.save();cx.shadowColor='rgba(0,0,0,.25)';cx.shadowBlur=4;cx.shadowOffsetY=2;cx.fillStyle='rgba(255,255,255,.93)';rr(bx+22,by+50,bw-44,28,10);cx.fill();cx.restore();
- cx.fillStyle='#22313b';cx.textAlign='center';cx.font='900 19px Inter,system-ui,sans-serif';cx.fillText('pH '+ph.toFixed(2),cxm,by+70)}
+/* a thick glass beaker on the plaza: colored light pools on the stone, a back wall and rim behind the liquid, a liquid
+   cylinder that is darker at its edges and toward the bottom, a lit surface with rings, the channel pouring in from the
+   back, then the front glass: two outlines for the wall thickness, a rolled rim, highlight streaks and graduation marks */
+function drawBeaker(ph,now){const bx=122,by=440,bw=116,bh=100,cxm=bx+bw/2,col=universal(ph),rx=bw/2,ry=10,ri=rx-3.5,ryi=ry-1.2,bot=by+bh-12,wob=RM?0:Math.sin(now*3)*(.6+S.fx.ripple*3),liq=by+28+wob;
+ const body=(r,yy)=>{const e=ry*r/rx;cx.beginPath();cx.moveTo(cxm-r,yy);cx.lineTo(cxm-r,bot);cx.ellipse(cxm,bot,r,e,0,Math.PI,0,true);cx.lineTo(cxm+r,yy)};
+ let g=cx.createRadialGradient(cxm+6,bot+9,4,cxm+6,bot+9,rx+16);g.addColorStop(0,'rgba(25,30,25,.45)');g.addColorStop(1,'rgba(25,30,25,0)');cx.fillStyle=g;ell(cx,cxm+6,bot+9,rx+16,15);cx.fill();
+ cx.save();cx.globalCompositeOperation='lighter';g=cx.createRadialGradient(cxm-4,bot+12,2,cxm-4,bot+12,rx);g.addColorStop(0,col+'55');g.addColorStop(1,col+'00');cx.fillStyle=g;ell(cx,cxm-4,bot+12,rx+4,12);cx.fill();cx.restore();
+ body(rx,by);cx.closePath();g=cx.createLinearGradient(bx,0,bx+bw,0);g.addColorStop(0,'rgba(205,222,238,.5)');g.addColorStop(.45,'rgba(245,250,255,.28)');g.addColorStop(1,'rgba(150,172,192,.55)');cx.fillStyle=g;cx.fill();
+ cx.strokeStyle='rgba(95,115,135,.7)';cx.lineWidth=3.5;cx.beginPath();cx.ellipse(cxm,by,rx-1.5,ry,0,Math.PI,Math.PI*2);cx.stroke();
+ cx.strokeStyle='rgba(255,255,255,.35)';cx.lineWidth=1;cx.beginPath();cx.ellipse(cxm,by+1.5,ri,ryi,0,Math.PI*1.05,Math.PI*1.95);cx.stroke();
+ /* the stream from the channel */
+ const sg=cx.createLinearGradient(cxm-7,0,cxm+7,0);sg.addColorStop(0,'rgba(40,110,170,.75)');sg.addColorStop(.4,'rgba(130,200,245,.85)');sg.addColorStop(1,'rgba(30,90,150,.75)');cx.fillStyle=sg;cx.fillRect(cxm-7,by-15,14,liq-by+15);
+ if(!RM){cx.strokeStyle='rgba(230,248,255,.7)';cx.lineWidth=1.3;cx.setLineDash([3,7]);cx.lineDashOffset=-now*60;for(const dx of [-3.5,0,3]){cx.beginPath();cx.moveTo(cxm+dx,by-15);cx.lineTo(cxm+dx,liq);cx.stroke()}cx.setLineDash([])}
+ /* liquid body */
+ cx.save();body(ri,liq);cx.ellipse(cxm,liq,ri,ryi,0,0,Math.PI);cx.closePath();cx.clip();
+ g=cx.createLinearGradient(cxm-ri,0,cxm+ri,0);g.addColorStop(0,shade(col,-.4));g.addColorStop(.28,shade(col,.18));g.addColorStop(.6,col);g.addColorStop(1,shade(col,-.5));cx.fillStyle=g;cx.globalAlpha=.94;cx.fillRect(cxm-rx,liq-ry,bw,bh);cx.globalAlpha=1;
+ g=cx.createLinearGradient(0,liq,0,bot+ry);g.addColorStop(0,'rgba(255,255,255,.08)');g.addColorStop(1,'rgba(0,10,20,.28)');cx.fillStyle=g;cx.fillRect(cxm-rx,liq-ry,bw,bh);
+ g=cx.createLinearGradient(cxm-ri*.62,0,cxm-ri*.3,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(255,255,255,.16)');g.addColorStop(1,'rgba(255,255,255,0)');cx.fillStyle=g;cx.fillRect(cxm-ri,liq,ri,bh);
+ if(!RM){cx.fillStyle='rgba(255,255,255,.6)';for(let i=0;i<9;i++){const span=bot-liq-4,t=(now*(12+i*3)+i*23)%span,x=cxm-ri+10+((i*29)%(2*ri-20))+Math.sin(now*2+i)*2;cx.beginPath();cx.arc(x,bot-t,1+(i%3)*.6,0,7);cx.fill()}}
+ cx.restore();
+ /* lit surface with rings spreading from the stream */
+ g=cx.createRadialGradient(cxm-ri*.35,liq-2,2,cxm,liq,ri);g.addColorStop(0,shade(col,.55));g.addColorStop(1,shade(col,.12));cx.fillStyle=g;ell(cx,cxm,liq,ri,ryi);cx.fill();
+ cx.save();ell(cx,cxm,liq,ri,ryi);cx.clip();const rings=RM?1:3;for(let k=0;k<rings;k++){const t=RM?.5:((now*.7+k/rings)%1),r0=8+t*(ri-8);cx.strokeStyle=`rgba(255,255,255,${(1-t)*(.35+S.fx.ripple*.5)})`;cx.lineWidth=1.2;ell(cx,cxm,liq,r0,r0*ryi/ri);cx.stroke()}
+ cx.fillStyle='rgba(255,255,255,.75)';for(let k=0;k<5;k++){const a=k*1.26+now*2;cx.beginPath();cx.arc(cxm+Math.cos(a)*6,liq+Math.sin(a)*2,1.4,0,7);cx.fill()}cx.restore();
+ cx.strokeStyle=shade(col,.7);cx.lineWidth=1.1;ell(cx,cxm,liq,ri,ryi);cx.stroke();
+ /* front glass */
+ body(rx,by);cx.strokeStyle='#5f7486';cx.lineWidth=2.4;cx.stroke();body(ri,by+2);cx.strokeStyle='rgba(255,255,255,.4)';cx.lineWidth=1;cx.stroke();
+ cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=2.2;cx.beginPath();cx.ellipse(cxm,bot+1.5,rx-2.5,ry-1,0,Math.PI*.15,Math.PI*.85);cx.stroke();
+ g=cx.createLinearGradient(bx+3,0,bx+24,0);g.addColorStop(0,'rgba(255,255,255,.8)');g.addColorStop(1,'rgba(255,255,255,0)');cx.fillStyle=g;cx.fillRect(bx+5,by+8,16,bh-26);
+ cx.fillStyle='rgba(255,255,255,.45)';cx.fillRect(bx+bw-12,by+12,3,bh-34);
+ cx.strokeStyle='rgba(80,100,120,.55)';cx.lineWidth=1;for(let i=1;i<4;i++){const y=bot-i*17;cx.beginPath();cx.ellipse(cxm,y,rx-1,ry,0,Math.PI*.2,Math.PI*.36);cx.stroke()}
+ g=cx.createLinearGradient(0,by-ry,0,by+ry);g.addColorStop(0,'#eef5fb');g.addColorStop(1,'#93a8ba');cx.strokeStyle=g;cx.lineWidth=4.5;cx.beginPath();cx.ellipse(cxm,by,rx-1.5,ry,0,0,Math.PI);cx.stroke();
+ cx.strokeStyle='rgba(255,255,255,.9)';cx.lineWidth=1.1;cx.beginPath();cx.ellipse(cxm,by-.8,rx-2,ry-.6,0,Math.PI*.15,Math.PI*.6);cx.stroke();
+ cx.save();cx.shadowColor='rgba(0,0,0,.3)';cx.shadowBlur=5;cx.shadowOffsetY=2;cx.fillStyle='rgba(255,255,255,.93)';rr(cxm-36,by+52,72,28,10);cx.fill();cx.restore();
+ cx.fillStyle='#22313b';cx.textAlign='center';cx.font='900 19px Inter,system-ui,sans-serif';cx.fillText('pH '+ph.toFixed(2),cxm,by+72)}
 /* the pH gauge: a beveled column zoomed around the band */
 function drawGauge(ph,band){const w=Math.max(1.2,(band[1]-band[0])),g0=band[0]-w,g1=band[1]+w,gx=28,gy=430,gh=110,Y=p=>gy+gh-(Math.max(g0,Math.min(g1,p))-g0)/(g1-g0)*gh;
  cx.save();cx.shadowColor='rgba(40,30,20,.35)';cx.shadowBlur=5;cx.shadowOffsetY=3;cx.fillStyle='#7a6e5c';rr(gx-6,gy-16,28,gh+24,9);cx.fill();cx.restore();cx.fillStyle='#9c8f78';rr(gx-5,gy-15,26,gh+21,8);cx.fill();
