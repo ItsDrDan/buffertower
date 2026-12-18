@@ -1,7 +1,7 @@
 
 /* ---------- painted art (assets/*.webp from ART-BRIEF.md); a missing picture just disappears ---------- */
 /* HAVE lists the pictures in assets/ so missing ones are never requested (no 404s); add a name when its picture arrives */
-const HAVE=new Set(['logo','bea','hydro','twins','mode-school','mode-siege','mode-endless']);
+const HAVE=new Set(['logo','bea','hydro','twins','mode-school','mode-siege','mode-endless','oxy','cut-start','cut-capacity','cut-blood','cut-win','mode-daily','mode-check','badge-first','badge-ten','badge-fifty','badge-s5','badge-tower','badge-pairs','badge-catch','badge-lab','badge-exact','badge-clean','badge-school','badge-stars','badge-all','badge-blood','badge-w5','badge-w10','badge-d3','badge-d7','badge-daily','badge-shelf']);
 const ART=(n,cls,alt)=>HAVE.has(n)?`<img src="assets/${n}.webp" class="${cls||''}" alt="${alt||''}" onerror="this.remove()">`:'';
 const POR={'l-pair':'twins','b-ratio':'twins'};
 const SCENE={'l-acid':'cut-start','b-pka':'cut-start','l-cap':'cut-capacity','b-cap':'cut-capacity','lowcap':'cut-capacity','b-blood':'cut-blood','blood2':'cut-blood'};

@@ -1,6 +1,6 @@
 # Buffer Tower Defense art brief
 
-**Status (2026-12-16): 8 of 29 pictures are in (v1.1).** Claude made them in ChatGPT on Dr. Dan's account: logo, share picture, Bea, Hydro, the Buffer Twins and the 3 mode tiles. ChatGPT then hit the account's daily image limit ("try again tomorrow after 1:46 PM"). **Still to make: Oxy, the 4 cutscenes and the 16 badges.** For the badges, one 4 by 4 sheet works; Claude cuts it apart. The game shows only the pictures named in `HAVE` (top of the script in index.html). Add a picture's name there when its file goes into `assets/`.
+**Status (2026-12-17): all pictures are in (v1.7).** Claude made them in ChatGPT on Dr. Dan's account (chat "Draw Buffer Tower Defense Logo"): v1.1 had the logo, share picture, Bea, Hydro, the Buffer Twins and 3 mode tiles; v1.7 added Oxy, the 4 cutscenes, the Daily and Skill Check tiles and 20 badges (cut from one 4 by 5 sheet). Badge files are named `badge-<id>.webp` after the ids in the game's BADGES list, not the names in section E below. Full-size originals are in "Study Games/Buffer Tower Defense art source/". The game shows only the pictures named in `HAVE` (tools/src/2-ui.js line 4).
 
 **29 pictures in all:**
 - A. Logo and share picture: 2
