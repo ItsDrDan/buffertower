@@ -45,7 +45,7 @@ async function run() {
           if(S.def.kinds.length&&G.builds>0){const pad=PADS.findIndex((_,i)=>!G.towers[i]);padTap(pad);const k=document.querySelector('#ovBox .kind');if(k)k.click();const sz=document.querySelector('#ovBox .sizes .kind');if(sz)sz.click();out.fitsB=__ovFits();__ans();out.go2=window.__goOK!==false;out.tower=Object.keys(G.towers).length>0}
           mainTap();guard=0;while(S.card&&!S.card.done&&guard++<3)__ans();if(G.state==='prep')mainTap();
           out.wave=G.state==='wave';for(let t=0;t<600&&G.state==='wave';t++)onEvents(step(G,.025));out.state=G.state;out.fitsC=__ovFits();out.wide=__wide();
-          out.curve=document.getElementById('curve').width>0&&/^Room left/.test(document.getElementById('curveTxt').textContent);return out})()`);
+          out.curve=document.getElementById('curve').width>0&&(S.def.titr?/mmol NaOH/:/^Room left/).test(document.getElementById('curveTxt').textContent);return out})()`);
         const t = `${tag} ${mode} ${r.id}`;
         ok(r.intro, t + ': no intro card'); ok(r.go1 && r.go2 !== false, t + ': a card button is off screen');
         ok(r.beaker, t + ': beaker not set up'); ok(r.wave, t + ': wave did not start');
@@ -53,6 +53,20 @@ async function run() {
         ok(r.curve, t + ': pH curve not drawn'); if (r.tower === false) ok(false, t + ': tower not built');
       }
     }
+    /* v2.0: next-wave strip, indicator picker, color-safe colors, class board, the Titration Run (1B) */
+    const v2 = await page.evaluate(`(()=>{if(S.ov)ovHide();S.mode='siege';S.lv=0;buildModes();buildLv();loadLevel();document.getElementById('goBtn').click();let g=0;while(S.card&&!S.card.done&&g++<6)__ans();if(S.ov)ovHide();
+      const wp=document.getElementById('wavePrev');if(wp.hidden||!/Wave 1/.test(wp.textContent))return 'no next-wave strip: '+wp.textContent;const r=wp.getBoundingClientRect(),st=document.getElementById('stage').getBoundingClientRect();if(r.left<st.left-1||r.right>st.right+1)return 'wave strip wider than the board';
+      const sel=document.getElementById('indSel');if(sel.options.length!==8)return 'indicator list';sel.value='pp';sel.dispatchEvent(new Event('change'));if(!/phenolphthalein/.test(document.getElementById('indTip').textContent))return 'indicator tip';
+      if(indColor(6)!==indColor(7.5))return 'phenolphthalein should not change below 8';sel.value='uni';sel.dispatchEvent(new Event('change'));
+      document.getElementById('cbBtn').click();if(KIND.base.col!=='#0072b2')return 'color-safe base color';document.getElementById('cbBtn').click();if(KIND.base.col!=='#2f9e94')return 'standard colors back';
+      if(!document.getElementById('classBoard')||document.getElementById('classBoard').hidden)return 'no class board';
+      if('${course}'==='1B'){S.mode='learn';S.lv=LEVELS['1B'].learn.findIndex(l=>l.titr);buildModes();buildLv();loadLevel();document.getElementById('goBtn').click();if(S.ov)ovHide();const G=S.G,t=S.titr;
+        if(!t||G.B.a!==0)return 'titration not set up';document.getElementById('blastBtn').click();if(S.ov)return 'found-the-jump opened too early';
+        let n=0;while(n++<40){mainTap();for(let i=0;i<400&&G.state==='wave';i++)onEvents(step(G,.025));if(phNow(G)>11.2)break}
+        if(t.pts.length<5)return 'too few titration points';document.getElementById('blastBtn').click();g=0;while(S.card&&!S.card.done&&g++<8){__ans()}
+        g=0;while(S.card&&g++<8){if(S.card.done)break;__ans()}if(S.ov!=='end')return 'titration did not finish: '+S.ov;if(!J.learn['1B:b-titr'])return 'titration lesson not marked done';ovHide()}
+      return true})()`);
+    ok(v2 === true, tag + ': v2.0 ' + v2);
     /* Endless, then a whole Skill Check (one miss) */
     const e = await page.evaluate(`(()=>{S.mode='endless';buildModes();buildLv();loadLevel();document.getElementById('goBtn').click();let g=0;while(S.card&&!S.card.done&&g++<4)__ans();mainTap();return S.G.state==='wave'||S.G.state==='prep'})()`);
     ok(e, tag + ': Endless did not start');

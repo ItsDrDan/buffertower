@@ -17,7 +17,8 @@ const core = src.split('/*CORE-START*/')[1].split('/*CORE-END*/')[0];
 const K = new Function(core + `
 return {KW,PAIRS,PAIR,pKa2,SUBST,SUB,STRONG_ANION,BAD_PAIRS,parseSp,isConjPair,cardAcid,cardBase,cardPair,cardStrong,cardNeut,cardPH,cardPKa,cardRatio,cardHH,cardCap,cardFor,
  LEVELS,ENDLESS,parseWave,newGame,startWave,step,placeTower,refill,blast,setBeaker,phNow,beakerPH,solveH,HH,PADS,PAD_COVER,PLEN,CAP,leak,inBand,stars,hhBeaker,
- phAfter,phCurve,waterTwin,cardPredict,waveCount,waveNet,endlessWave,WEAK,
+ phAfter,phCurve,waterTwin,cardPredict,waveCount,waveNet,endlessWave,WEAK,RAIN_V,
+ cardInd,cardDil,cardDilStrong,cardBench,INDICATORS,molarMass,benchOf,titrSetup,SQUIRT,TITR_ACIDS,
  SHOP,buyBuild,upgradeTower,refillPaid,upCost,
  setRng:f=>{RNG=f},mulberry};`)();
 let fails = 0; const bad = m => { fails++; if (fails < 60) console.log('  ✗ ' + m); };
@@ -136,18 +137,66 @@ for (let i = 0; i < 3000; i++) {
 console.log(`  flipped forms: ${forms.acid} acid, ${forms.base} base, ${forms.pair} pair (of 6,000 each)`);
 for (const f of ['acid', 'base', 'pair']) if (forms[f] < 1200 || forms[f] > 2400) bad(`flipped ${f} cards: ${forms[f]} of 6,000 (want about 30%)`);
 /* no repeats: cardFor never gives the same answer (and form) twice within 3 cards of the same kind */
-for (const c of ['3A', '1B']) for (const kind of ['acid', 'base', 'pair', 'sa', 'sb', 'pka', 'ph', 'hh', 'cap', 'neut']) {
+for (const c of ['3A', '1B']) for (const kind of ['acid', 'base', 'pair', 'sa', 'sb', 'pka', 'ph', 'hh', 'cap', 'neut', 'dil', 'ind', 'bench']) {
   const last = []; let rep = 0;
   for (let i = 0; i < 400; i++) { const q = K.cardFor(kind, c, {}); const k = String(q.answer != null ? q.answer : q.num) + '|' + (q.form || ''); if (last.includes(k)) rep++; last.push(k); if (last.length > 3) last.shift(); }
   if (rep > 4) bad(`${c} ${kind}: ${rep} repeats within 3 cards out of 400`);
 }
+
+console.log('5b. v2.0 cards: indicators, dilution, bench (3,000 of each)');
+const IND = K.INDICATORS, MMV = { NaCH3COO: 82.03, NaHCOO: 68.01, NaF: 41.99, NaNO2: 69.00, NaClO: 74.44, Na2HPO4: 141.96, Na2CO3: 105.99, NH4Cl: 53.49, CH3NH3Cl: 67.52 };
+const ascii = f => f.replace(/[₀-₉]/g, c => '₀₁₂₃₄₅₆₇₈₉'.indexOf(c));
+for (const [f, m] of [['NaCH₃COO', 82.03], ['NaHCOO', 68.01], ['NaF', 41.99], ['NaNO₂', 69.00], ['NaClO', 74.44], ['Na₂HPO₄', 141.96], ['Na₂CO₃', 105.99], ['NH₄Cl', 53.49], ['CH₃NH₃Cl', 67.52]]) { const M = K.molarMass(f); if (!near(M.m, m, 0.006)) bad(`molar mass ${f} ${M.m} vs ${m}`); if (!near(new Function('return ' + M.txt.replace(/(\d+)\(/g, '$1*('))(), M.m, 0.006)) bad('molar mass sum text ' + f); }
+const dils = { buf: 0, strong: 0 };
+for (let i = 0; i < 3000; i++) for (const c of ['3A', '1B']) {
+  { const q = K.cardInd(); mcOK(q, 'ind'); const T = q.target, find = o => IND.find(x => o.startsWith(x.name + ' ('));
+    const a = find(q.answer); if (!(T >= a.lo && T <= a.hi)) bad(`ind: ${q.answer} does not include ${T}`);
+    q.options.filter(o => o !== q.answer).forEach(o => { const x = find(o); if (T >= x.lo - 0.3 && T <= x.hi + 0.3) bad(`ind: wrong choice ${o} also changes near ${T}`); }); }
+  { const q = K.cardDil(c); mcOK(q, 'dil'); const t = plain(q.prompt);
+    if (q.topic === 'Diluting a buffer') { dils.buf++; let ph;
+      if (c === '1B') { const m = t.match(/([\d.]+) mmol \S+ and ([\d.]+) mmol \S+ \(pKa ([\d.]+)\)/); ph = +m[3] + Math.log10(+m[2] / +m[1]); } else ph = +t.match(/reads pH (\d+\.\d+)/)[1];
+      if (q.answer !== 'pH ' + ph.toFixed(2)) bad(`dil buffer: ${q.answer} vs pH ${ph.toFixed(2)} · ${t}`);
+      /* the exact solver agrees: water changes a 1:1-ish buffer's pH by under 0.01 */
+      if (c === '1B') { const m = t.match(/([\d.]+) mmol (\S+) and ([\d.]+) mmol (\S+) \(pKa [\d.]+\) in (\d+) mL\. Then (\d+) mL/); const p = K.PAIR[q.pair], V0 = +m[5] / 1000, V1 = V0 + m[6] / 1000;
+        const e0 = -Math.log10(K.solveH(+m[3] / 1000, (+m[1] + +m[3]) / 1000, p.Ka, V0)), e1 = -Math.log10(K.solveH(+m[3] / 1000, (+m[1] + +m[3]) / 1000, p.Ka, V1)); if (Math.abs(e1 - e0) > 0.021) bad(`dil: exact pH moved ${(e1 - e0).toFixed(3)} for ${t}`); } }
+    else { dils.strong++; const m = t.match(/([\d.]+) mL of ([\d.]+) M (\S+) \(pH ([\d.]+)\) is diluted with water to ([\d.]+) mL/), cc = +m[2] * +m[1] / +m[5], strongA = ['HCl', 'HNO₃', 'HBr'].includes(m[3]);
+      const ph = strongA ? -Math.log10(cc) : 14 + Math.log10(cc); if (q.answer !== 'pH ' + ph.toFixed(3)) bad(`dil strong: ${q.answer} vs ${ph.toFixed(3)} · ${t}`);
+      const sf = m[2].replace('.', '').replace(/^0+/, '').length; if (sf !== 3) bad('dil strong: concentration needs 3 sig figs ' + m[2]); if (cc < 1e-3 - 1e-12) bad('dil strong: below 0.001 M ' + cc); } }
+  { const q = K.cardBench(c); const p = K.PAIR[q.pair], B = K.benchOf(p);
+    if (c === '3A') { mcOK(q, 'bench'); if (p.lvl !== '3A') bad('3A bench used ' + p.id);
+      const ion = B.fromBase ? p.acid : p.base; if (q.answer !== B.add) bad('bench answer ' + q.answer);
+      q.options.filter(o => o !== q.answer).forEach(o => { if (o === p.salt || o === p.asalt) bad('bench wrong choice is the real salt ' + o); }); }
+    else { const t = plain(q.prompt), m = t.match(/pH ([\d.]+)\. You have (\d+) mL of ([\d.]+) M .*\(pKa ([\d.]+)\)\. How many grams of (\S+) .*: ([\d.]+) g\/mol/);
+      if (!m) { bad('bench prompt ' + t); continue; } const r = 10 ** (+m[1] - +m[4]), n0 = +m[3] * +m[2] / 1000, n = B.fromBase ? n0 / r : n0 * r;
+      numOK(q, 'bench', n * +m[6]); if (m[5] !== B.add) bad('bench salt ' + m[5]); if (Math.abs(+m[1] - +m[4]) > 0.5 + 1e-9) bad('bench target outside pKa ± 0.5'); } }
+}
+console.log(`  dilution cards: ${dils.buf} buffer, ${dils.strong} strong`);
+console.log('5c. Titration Run');
+{ const L = K.LEVELS['1B'].learn.find(l => l.titr); if (!L) bad('no Titration Run level');
+  const ids = new Set(); for (let s = 1; s <= 200; s++) { const { pid, N } = K.titrSetup(s); ids.add(pid); const p = K.PAIR[pid];
+    if (N % (2 * K.SQUIRT)) bad('titration: half-way is not a whole number of squirts: ' + N);
+    const G = K.newGame(L, s); G.B = { type: 'hh', pair: pid, ha: N, a: 0, xs: 0, u: 1e-4, V: 0.1 }; G.band = L.band;
+    const pts = [[0, K.phNow(G)]]; for (let w = 0; w < (2 * N) / K.SQUIRT; w++) { K.startWave(G); for (let t = 0; t < 60 && G.state === 'wave'; t += 0.05) K.step(G, 0.05); if (G.state !== 'prep') { bad(`titration ${pid}: state ${G.state} after squirt ${w + 1}`); break; } pts.push([G.wave * K.SQUIRT, K.phNow(G)]); }
+    const half = pts.find(x => x[0] === N / 2)[1]; if (Math.abs(half - p.pKa) > 0.06) bad(`titration ${pid}: half-way pH ${half.toFixed(3)} vs pKa ${p.pKa.toFixed(3)}`);
+    let big = 0, at = 0; for (let i = 1; i < pts.length; i++) { const d = pts[i][1] - pts[i - 1][1]; if (d > big) { big = d; at = pts[i][0]; } }
+    if (Math.abs(at - N) > K.SQUIRT) bad(`titration ${pid}: biggest jump at ${at}, equivalence ${N}`);
+    for (let i = 1; i < pts.length; i++) if (pts[i][1] < pts[i - 1][1]) bad('titration curve falls');
+    if (pts[pts.length - 1][1] > L.band[1] || pts[0][1] < L.band[0]) bad(`titration ${pid} leaves the band: ${pts[0][1].toFixed(2)}–${pts[pts.length - 1][1].toFixed(2)}`); }
+  if (ids.size !== K.TITR_ACIDS.length) bad('titration: not every acid comes up'); }
+{ /* rain: the buffer barely moves, plain water with extra acid moves toward 7 */
+  const B = K.hhBeaker('acetic', 1, 10), b0 = K.beakerPH(B); B.V += 10 * K.RAIN_V; if (Math.abs(K.beakerPH(B) - b0) > 0.01) bad('rain moved a buffer ' + (K.beakerPH(B) - b0));
+  const W = { type: 'water', pair: null, ha: 0, a: 0, xs: 0, u: 1e-8, V: 0.1 }; K.leak(W, 'H', 8); const w0 = K.beakerPH(W); W.V += 10 * K.RAIN_V; const w1 = K.beakerPH(W); if (!(w1 > w0 && w1 < 7)) bad(`rain on acid water: ${w0.toFixed(2)} → ${w1.toFixed(2)}`);
+  const G = K.newGame(K.LEVELS['3A'].learn.find(l => l.id === 'l-rain'), 1); const v0 = G.B.V; K.startWave(G); for (let t = 0; t < 300 && G.state === 'wave'; t += 0.05) K.step(G, 0.05); if (!near(G.B.V, v0 + 6 * K.RAIN_V, 1e-9)) bad('rain level: volume ' + G.B.V);
+  /* NH₃ creatures count as ¼ OH⁻ and acid towers catch them */
+  const H = K.newGame(K.LEVELS['3A'].learn.find(l => l.id === 'l-nh3'), 2); K.placeTower(H, 0, 'acid', 'acetic'); K.startWave(H); let caught = 0; for (let t = 0; t < 300 && H.state === 'wave'; t += 0.05) for (const e of K.step(H, 0.05)) if (e.k === 'catch' && e.c.k === 'B') caught++;
+  if (!caught) bad('acid tower caught no NH₃'); if (K.waveNet('B4') !== 4 * K.WEAK) bad('NH₃ net'); }
 console.log('6–7. Levels');
 const ids = new Set();
 for (const c of ['3A', '1B']) for (const g of ['learn', 'siege']) for (const l of K.LEVELS[c][g]) {
   const tag = `${c} ${l.id}`; if (ids.has(c + l.id)) bad('repeated id ' + tag); ids.add(c + l.id);
-  l.waves.forEach(w => { if (!/^([HOSWX]\d*)+$/.test(w)||(/X/.test(w)&&!l.boss)) bad(tag + ' bad wave ' + w); });
+  l.waves.forEach(w => { if (!/^([HOSWXBD]\d*)+$/.test(w)||(/X/.test(w)&&!l.boss)) bad(tag + ' bad wave ' + w); });
   l.gate.forEach(n => { if (n < 1 || n > l.waves.length) bad(tag + ' gate out of range ' + n); });
-  if (l.gate.length && l.card === 'pick') bad(tag + ' gates need a calc card type');
+  if (l.gate.length && l.card === 'pick' && !l.gateKind) bad(tag + ' gates need a calc card type');
   l.kinds.forEach(k => { if (!K.CAP[k]) bad(tag + ' unknown tower ' + k); });
   if (!l.kinds.length && l.builds) bad(tag + ' builds but no towers');
   const G = K.newGame(l, 1);
@@ -174,7 +223,7 @@ console.log('7b. Predictions, the pH curve, weak acids and the boss');
   const cv = K.phCurve(B, -20, 20); for (let i = 1; i < cv.length; i++) if (cv[i][1] < cv[i - 1][1] - 1e-9) bad('pH curve is not rising at ' + cv[i][0]);
   const W = { type: 'water', pair: null, ha: 0, a: 0, xs: 0, u: 1e-8, V: 0.1 }, w1 = Object.assign({}, W), h1 = Object.assign({}, W); K.leak(w1, 'H', K.WEAK); K.leak(h1, 'H', 1);
   if (!(7 - K.beakerPH(w1) < 7 - K.beakerPH(h1))) bad('a weak acid should move water less than H₃O⁺');
-  for (let n = 1; n <= 25; n++) if (!/^([HOWX]\d*)+$/.test(K.endlessWave(n))) bad('endless wave ' + n);
+  for (let n = 1; n <= 25; n++) if (!/^([HOWXBD]\d*)+$/.test(K.endlessWave(n))) bad('endless wave ' + n);
 }
 for (const c of ['3A', '1B']) for (const g of ['learn', 'siege']) for (const l of K.LEVELS[c][g]) {
   if (!l.predict) continue; if (l.kinds.length) bad(l.id + ' predicts but has towers');
@@ -218,7 +267,7 @@ function bot(l, seed, weak) {
       const w = K.parseWave(l.waves[G.wave], 1).reduce((o, k) => (o[k] = (o[k] || 0) + 1, o), {});
       while (G.builds > 0) {
         let hHave = 0, oHave = 0; for (const p in G.towers) { hHave += G.towers[p].a; oHave += G.towers[p].ha; }
-        const needH = (w.H || 0) + (w.W || 0) - hHave, needO = (w.O || 0) + (w.X || 0) * (l.boss || 0) - oHave;
+        const needH = (w.H || 0) + (w.W || 0) - hHave, needO = (w.O || 0) + (w.B || 0) + (w.X || 0) * (l.boss || 0) - oHave;
         const free = order.find(i => !G.towers[i]);
         const kind = l.kinds.includes('pair') && needH > 0 && needO > 0 ? 'pair' : needO > needH && l.kinds.includes('acid') ? 'acid' : l.kinds.includes('base') && needH > 0 ? 'base' : l.kinds.includes('acid') ? 'acid' : l.kinds[0];
         const dry = Object.keys(G.towers).find(p => (needH > 0 && G.towers[p].a < 1 && G.towers[p].kind !== 'acid') || (needO > 0 && G.towers[p].ha < 1 && G.towers[p].kind !== 'base'));
@@ -236,6 +285,7 @@ function bot(l, seed, weak) {
 }
 const rows = [];
 for (const c of ['3A', '1B']) for (const g of ['learn', 'siege']) for (const l of K.LEVELS[c][g]) {
+  if (l.titr) continue;
   let wins = 0, leaks = 0, three = 0, weakW = 0; for (let s = 1; s <= 20; s++) { const G = bot(l, s); if (G.state === 'win') { wins++; if (K.stars(G) === 3) three++; } leaks += G.leaks; if (bot(l, s, true).state === 'win') weakW++; }
   rows.push(`  ${c} ${(g + ' ' + l.id).padEnd(16)} wins ${String(wins).padStart(2)}/20  ★★★ ${String(three).padStart(2)}  leaks/run ${(leaks / 20).toFixed(1).padStart(4)}  weak bot ${String(weakW).padStart(2)}/20  room ${l._room || ''}`);
   if (wins < 16) bad(`${c} ${l.id}: the bot won only ${wins}/20`);

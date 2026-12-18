@@ -6,7 +6,7 @@
     "CHEM 3A": "Chapter 12 (acids and bases: strong vs weak, pH and pOH, neutralization, what a buffer is)",
     "CHEM 1B": "Buffers: Henderson–Hasselbalch and buffer capacity (OpenStax Chemistry 2e 14.6)"
   },
-  "description": "Arcade tower-defense game on acids, bases, pH and buffers, phone first. H₃O⁺ and OH⁻ creatures roll down a glass tube into a beaker; the beaker's pH must stay in a band. Tap a pad to build a tower, and earn it by answering a card: 🟠 acid towers (a weak acid) catch OH⁻ (HA + OH⁻ → A⁻ + H₂O), 🟢 base towers (its conjugate base) catch H₃O⁺, 🟣 buffer towers (a weak acid with its own conjugate base) catch both. Every catch flips one slot HA ⇄ A⁻, so a tower runs dry: that is buffer capacity, and a refill card fixes it. 💥 Blasts are a strong acid or base: a one-shot that cancels creatures mole for mole, and anything left over goes into the beaker. The beaker pH comes from the full charge balance (exact, not the 5% shortcut), so leaks move plain water fast and a buffered beaker slowly. Every wrong pick explains itself (strong-acid list, two bases, not a conjugate pair, spectator ions, pOH vs pH, sign slips, upside-down ratio, decimal places for pH sig figs) and shows Dr. Dan's class method card. 🧪 Lab checks between waves need a pH calculation (pH from [H₃O⁺], [H₃O⁺] from pH, pOH, strong-acid pH); in CHEM 1B they are Henderson–Hasselbalch questions, and each 1B level starts by setting up the beaker: pick a pair with pKa within 1 of the target pH, then type the ratio [A⁻]/[HA] = 10^(pH − pKa). A live 📈 pH curve beside the beaker shows the whole curve against acid or base added, plain water dashed. Weak-acid creatures count as ¼ of an H₃O⁺; a titration boss (10 OH⁻ in one blob) ends the last levels. 🔮 Predict-then-watch lessons. Modes: Buffer School (Learn: 8 CHEM 3A lessons, 6 CHEM 1B lessons), Siege Levels (Practice: 12 CHEM 3A and 10 CHEM 1B levels with goals and 3 stars; vinegar, formic acid, phosphate, carbonate, ammonia, blood at pH 7.35–7.45), Endless Siege and a 10-question 📝 Skill Check (Test yourself; missed topics come back a day later, then 3 days later). Ka values from OpenStax Chemistry 2e Appendices H and I; HH answers are only used where HH agrees with the exact solver within 0.01. XP, 16 badges, matched ItsDrDan videos from Proton Swap!, shared calculator, Present to class. Deep links: ?course=3A|1B, ?mode=learn|siege|endless|check, &level=N, ?mute=1.",
+  "description": "Arcade tower-defense game on acids, bases, pH and buffers, phone first. H₃O⁺ and OH⁻ creatures roll down a glass tube into a beaker; the beaker's pH must stay in a band. Tap a pad to build a tower, and earn it by answering a card: 🟠 acid towers (a weak acid) catch OH⁻ (HA + OH⁻ → A⁻ + H₂O), 🟢 base towers (its conjugate base) catch H₃O⁺, 🟣 buffer towers (a weak acid with its own conjugate base) catch both. Every catch flips one slot HA ⇄ A⁻, so a tower runs dry: that is buffer capacity, and a refill card fixes it. 💥 Blasts are a strong acid or base: a one-shot that cancels creatures mole for mole, and anything left over goes into the beaker. The beaker pH comes from the full charge balance (exact, not the 5% shortcut), so leaks move plain water fast and a buffered beaker slowly. Every wrong pick explains itself (strong-acid list, two bases, not a conjugate pair, spectator ions, pOH vs pH, sign slips, upside-down ratio, decimal places for pH sig figs) and shows Dr. Dan's class method card. 🧪 Lab checks between waves need a pH calculation (pH from [H₃O⁺], [H₃O⁺] from pH, pOH, strong-acid pH); in CHEM 1B they are Henderson–Hasselbalch questions, and each 1B level starts by setting up the beaker: pick a pair with pKa within 1 of the target pH, then type the ratio [A⁻]/[HA] = 10^(pH − pKa). A live 📈 pH curve beside the beaker shows the whole curve against acid or base added, plain water dashed. Weak-acid creatures count as ¼ of an H₃O⁺; a titration boss (10 OH⁻ in one blob) ends the last levels. 🔮 Predict-then-watch lessons. Modes: Buffer School (Learn: 8 CHEM 3A lessons, 6 CHEM 1B lessons), Siege Levels (Practice: 12 CHEM 3A and 10 CHEM 1B levels with goals and 3 stars; vinegar, formic acid, phosphate, carbonate, ammonia, blood at pH 7.35–7.45), Endless Siege and a 10-question 📝 Skill Check (Test yourself; missed topics come back a day later, then 3 days later). Ka values from OpenStax Chemistry 2e Appendices H and I; HH answers are only used where HH agrees with the exact solver within 0.01. XP, 16 badges, matched ItsDrDan videos from Proton Swap!, shared calculator, Present to class. v2.0: 🏆 opt-in class board (daily and weekly), 📽️ projector class siege (?project), 🎨 real indicators in the beaker with indicator cards, 🌧️ rain (dilution) with dilution cards, 👁️ color-safe towers, NH₃ weak-base creatures, 🎯 a CHEM 1B Titration Run (find equivalence, pKa at half-way, name the acid), 🧪 making-a-buffer cards (3A: pick the salt; 1B: grams from HH and molar mass), and a next-wave strip. Deep links: ?course=3A|1B, ?mode=learn|siege|endless|check, &level=N, ?mute=1, ?project, ?net=local (class board kept in the browser, for tests).",
   "tags": [
     "arcade",
     "tower defense",
@@ -24,9 +24,13 @@
     "Henderson-Hasselbalch",
     "pKa",
     "blood buffer",
-    "canvas game"
+    "canvas game",
+    "indicators",
+    "titration",
+    "dilution",
+    "class board"
   ],
-  "version": "1.2",
+  "version": "2.0",
   "status": "working",
   "provides": [
     {
@@ -48,6 +52,11 @@
       "what": "Spaced review for generated cards: a missed card kind comes back in a 10-question Skill Check after 1 day, then 3 days (revMiss, dueKinds, revRight); and a Playwright smoke test that plays every level at phone and desktop size",
       "where": "tools/src/2-ui.js (Skill Check section), tools/check-smoke.js",
       "use": "Copy the review section into any game whose questions are made by kind; copy check-smoke.js for a canvas game with overlay cards"
+    },
+    {
+      "what": "Acid-base indicator table (7 indicators with OpenStax ranges and colors) with indColor(pH) for a smooth real color and cardInd(T) (which indicator changes at pH T, wrong ones with reasons); dilution cards for buffers and strong acids/bases (cardDil, cardDilStrong); make-a-buffer cards (cardBench: 3A pick the salt, 1B grams via HH and molarMass); and a titration run (titrSetup: unknown weak acid, equivalence, pKa at half-way) checked over 200 seeds",
+      "where": "index.html (CORE block: INDICATORS, IND, cardInd, cardDil, cardDilStrong, AM, molarMass, BENCH, benchOf, cardBench, titrSetup; indColor, titrFound, drawTitrCurve in the UI part)",
+      "use": "Indicator, dilution, buffer-prep or titration questions in any acid-base game or lab; molarMass(formula) works for any formula with the elements in AM"
     }
   ]
 }
