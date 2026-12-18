@@ -40,12 +40,12 @@ async function run() {
       const n = await page.evaluate(`LEVELS['${course}']['${mode}'].length`);
       for (let i = 0; i < n; i++) {
         const r = await page.evaluate(`(()=>{const out={};S.mode='${mode}';S.lv=${i};buildModes();buildLv();loadLevel();out.id=S.def.id;out.intro=S.ov==='intro';
-          document.getElementById('goBtn').click();let guard=0;while(S.card&&!S.card.done&&guard++<4)__ans();out.go1=window.__goOK!==false;
+          document.getElementById('goBtn').click();let guard=0;while(S.card&&!S.card.done&&guard++<4)__ans();out.go1=window.__goOK!==false;{const am=document.querySelector('#ovBox .amts .kind:last-child');if(am)am.click()}
           const G=S.G;out.beaker=!!G.B;out.fitsA=__ovFits();
           if(S.def.kinds.length&&G.builds>0){const pad=PADS.findIndex((_,i)=>!G.towers[i]);padTap(pad);const k=document.querySelector('#ovBox .kind');if(k)k.click();const sz=document.querySelector('#ovBox .sizes .kind');if(sz)sz.click();out.fitsB=__ovFits();__ans();out.go2=window.__goOK!==false;out.tower=Object.keys(G.towers).length>0}
           mainTap();guard=0;while(S.card&&!S.card.done&&guard++<3)__ans();if(G.state==='prep')mainTap();
           out.wave=G.state==='wave';for(let t=0;t<600&&G.state==='wave';t++)onEvents(step(G,.025));out.state=G.state;out.fitsC=__ovFits();out.wide=__wide();
-          out.curve=document.getElementById('curve').width>0&&(S.def.titr?/mmol NaOH/:/^Room left/).test(document.getElementById('curveTxt').textContent);return out})()`);
+          out.curve=document.getElementById('curve').width>0&&(S.def.titr?/mmol (NaOH|HCl)/:/^Room left/).test(document.getElementById('curveTxt').textContent);return out})()`);
         const t = `${tag} ${mode} ${r.id}`;
         ok(r.intro, t + ': no intro card'); ok(r.go1 && r.go2 !== false, t + ': a card button is off screen');
         ok(r.beaker, t + ': beaker not set up'); ok(r.wave, t + ': wave did not start');
@@ -67,6 +67,35 @@ async function run() {
         g=0;while(S.card&&g++<8){if(S.card.done)break;__ans()}if(S.ov!=='end')return 'titration did not finish: '+S.ov;if(!J.learn['1B:b-titr'])return 'titration lesson not marked done';ovHide()}
       return true})()`);
     ok(v2 === true, tag + ': v2.0 ' + v2);
+    /* v2.1: Buffer Lab, the coach, (1B) weak-base and H₃PO₄ runs and Build to spec */
+    const v21 = await page.evaluate(`(()=>{if(S.ov)ovHide();S.mode='lab';buildModes();buildLv();loadLevel();if(document.getElementById('sbPanel').hidden)return 'lab panel hidden';if(!document.getElementById('lvRow').hidden)return 'lab shows levels';
+      document.getElementById('goBtn').click();if(S.ov)ovHide();const run=()=>{for(let i=0;i<600&&S.G.state==='wave';i++)onEvents(step(S.G,.025))};
+      const sel=document.getElementById('sbPair');sel.value='acetic';sel.dispatchEvent(new Event('change'));const p0=phNow(S.G);document.querySelector('#sbDrops [data-w="H5"]').click();document.querySelector('#sbDrops [data-w="H1"]').click();run();const p1=phNow(S.G);
+      if(!(p1<p0&&p0-p1<0.3))return 'lab buffer moved '+p0.toFixed(2)+' → '+p1.toFixed(2);if(Math.round(S.G.B.ha)!==56)return 'queued drop lost: HA '+S.G.B.ha;if(!/Capacity/.test(document.getElementById('sbRead').textContent))return 'lab readout';
+      sel.value='water';sel.dispatchEvent(new Event('change'));document.querySelector('#sbDrops [data-w="H1"]').click();run();if(Math.abs(phNow(S.G)-3)>0.02)return 'lab water pH '+phNow(S.G).toFixed(2);
+      sel.value='acetic';sel.dispatchEvent(new Event('change'));if(!__wide())return 'lab wider than the screen';if(S.G.state==='fail')return 'lab failed';
+      J.mis={poh:{n:2,at:0,last:Date.now()}};const q=cardICE(S.course,{base:true,pid:'ammonium',C:0.1});askCard(q,{title:'t'});document.getElementById('numIn').value=q.poh.toFixed(2);cardCheck();
+      if(!/pOH/.test(document.getElementById('nfb').textContent)||!document.querySelector('#nfb .coach'))return 'no coach after the 3rd pOH slip';if(!__ovFits())return 'coach too wide';ovHide();
+      if('${course}'==='1B'){for(const [k,id] of [['wb','b-titr2'],['dip','b-titr3']]){S.mode='learn';S.lv=LEVELS['1B'].learn.findIndex(l=>l.titr===k);buildModes();buildLv();loadLevel();document.getElementById('goBtn').click();if(S.ov)ovHide();const G=S.G,t=S.titr;
+          if(!t||t.kind!==k)return 'titration '+k+' not set up';let n=0;while(n++<60&&G.wave*SQUIRT<t.max){mainTap();for(let i=0;i<400&&G.state==='wave';i++)onEvents(step(G,.025))}
+          if(!/HCl|NaOH/.test(document.getElementById('curveTxt').textContent))return k+' curve text';document.getElementById('blastBtn').click();let g=0;while(S.card&&g++<12){if(!__ovFits())return k+' card too wide';__ans()}
+          if(S.ov!=='end')return k+' run did not finish: '+S.ov;if(!J.learn['1B:'+id])return k+' lesson not marked done';ovHide()}
+        S.mode='learn';S.lv=LEVELS['1B'].learn.findIndex(l=>l.spec);buildModes();buildLv();loadLevel();document.getElementById('goBtn').click();let g=0;while(S.card&&g++<4)__ans();
+        const am=[...document.querySelectorAll('#ovBox .amts .kind')];if(am.length!==6)return 'spec amounts '+am.length;if(!__ovFits())return 'spec amounts too wide';am[5].click();if(!S.G.spec||S.G.spec.amt!==12)return 'spec amount not set';
+        let w=0;while(S.G.state!=='win'&&S.G.state!=='fail'&&w++<6){mainTap();if(S.card)__ans();for(let i=0;i<2000&&S.G.state==='wave';i++)onEvents(step(S.G,.025))}
+        if(S.G.state!=='win')return 'spec 12 mmol did not hold: '+S.G.state;if(!/would have held too|leanest/.test(document.getElementById('ovBox').textContent))return 'spec note missing';ovHide()}
+      return true})()`);
+    ok(v21 === true, tag + ': v2.1 ' + v21);
+    if (course === '1B') { await page.goto(page0 + '?mute=1&course=1B&try=ice', { waitUntil: 'load' }); await page.waitForTimeout(900);
+      ok(await page.evaluate(`!!(S.card&&S.card.q.kind==='ice'&&/Preview/.test(document.getElementById('ovBox').textContent))`), tag + ': ?try=ice did not open an ICE card');
+      await page.goto(page0 + `?mute=1&course=${course}&mode=learn`, { waitUntil: 'load' }); await page.waitForTimeout(400); await page.evaluate(HELPERS); }
+    else { await page.goto(page0 + '?mute=1&project&course=3A', { waitUntil: 'load' }); await page.waitForTimeout(500); await page.evaluate(HELPERS);
+      const pr = await page.evaluate(`(()=>{const j0=localStorage.getItem('itsdrdan-buffertower-journey');document.getElementById('goBtn').click();let g=0;while(S.card&&!S.card.done&&g++<4)__ans();if(S.ov)ovHide();padTap(PADS.findIndex((_,i)=>!S.G.towers[i]));const k=document.querySelector('#ovBox .kind');if(k)k.click();
+        if(!S.card)return 'no card in the class siege';const q=S.card.q;if(q.type==='mc')[...document.querySelectorAll('#ovBox .nopt')].find(b=>b.dataset.k!==q.answer).click();else{document.getElementById('numIn').value='999';cardCheck()}if(document.getElementById('cGo'))document.getElementById('cGo').click();else __ans();
+        document.getElementById('projRep').click();const t=document.getElementById('ovBox').innerText;if(!/class siege report/i.test(t)||!document.querySelector('.prtab'))return 'no report: '+t.slice(0,80);if(!__ovFits())return 'report too wide';
+        if(!/1 wrong call|1\\b/.test(t))return 'report has no wrong call';if(localStorage.getItem('itsdrdan-buffertower-journey')!==j0)return 'projector saved progress';return true})()`);
+      ok(pr === true, tag + ': class report ' + pr);
+      await page.goto(page0 + `?mute=1&course=${course}&mode=learn`, { waitUntil: 'load' }); await page.waitForTimeout(400); await page.evaluate(HELPERS); }
     /* Endless, then a whole Skill Check (one miss) */
     const e = await page.evaluate(`(()=>{S.mode='endless';buildModes();buildLv();loadLevel();document.getElementById('goBtn').click();let g=0;while(S.card&&!S.card.done&&g++<4)__ans();mainTap();return S.G.state==='wave'||S.G.state==='prep'})()`);
     ok(e, tag + ': Endless did not start');

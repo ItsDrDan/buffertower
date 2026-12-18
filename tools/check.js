@@ -18,7 +18,7 @@ const K = new Function(core + `
 return {KW,PAIRS,PAIR,pKa2,SUBST,SUB,STRONG_ANION,BAD_PAIRS,parseSp,isConjPair,cardAcid,cardBase,cardPair,cardStrong,cardNeut,cardPH,cardPKa,cardRatio,cardHH,cardCap,cardFor,
  LEVELS,ENDLESS,parseWave,newGame,startWave,step,placeTower,refill,blast,setBeaker,phNow,beakerPH,solveH,HH,PADS,PAD_COVER,PLEN,CAP,leak,inBand,stars,hhBeaker,
  phAfter,phCurve,waterTwin,cardPredict,waveCount,waveNet,endlessWave,WEAK,RAIN_V,
- cardInd,cardDil,cardDilStrong,cardBench,INDICATORS,molarMass,benchOf,titrSetup,SQUIRT,TITR_ACIDS,
+ cardInd,cardDil,cardDilStrong,cardBench,INDICATORS,molarMass,benchOf,titrSetup,SQUIRT,TITR_ACIDS,TITR_BASES,titrBeaker,titrMax,dipPH,H3PO4_KA,cardICE,cardEqPt,cardIndTitr,specHolds,specMin,SPEC_AMTS,MISCON,misTag,LAB,
  SHOP,buyBuild,upgradeTower,refillPaid,upCost,
  setRng:f=>{RNG=f},mulberry};`)();
 let fails = 0; const bad = m => { fails++; if (fails < 60) console.log('  ✗ ' + m); };
@@ -183,6 +183,54 @@ console.log('5c. Titration Run');
     for (let i = 1; i < pts.length; i++) if (pts[i][1] < pts[i - 1][1]) bad('titration curve falls');
     if (pts[pts.length - 1][1] > L.band[1] || pts[0][1] < L.band[0]) bad(`titration ${pid} leaves the band: ${pts[0][1].toFixed(2)}–${pts[pts.length - 1][1].toFixed(2)}`); }
   if (ids.size !== K.TITR_ACIDS.length) bad('titration: not every acid comes up'); }
+console.log('5d. v2.1: weak-base and H₃PO₄ runs, equilibrium cards, titration indicators, build to spec, coach tags');
+{ const run = (L, T) => { const G = K.newGame(L, 1); G.B = K.titrBeaker(T); G.band = L.band; const pts = [[0, K.phNow(G)]];
+    for (let w = 0; w < K.titrMax(T) / K.SQUIRT; w++) { K.startWave(G); for (let t = 0; t < 60 && G.state === 'wave'; t += 0.05) K.step(G, 0.05); if (G.state !== 'prep') { bad(`titration ${T.kind} ${T.pid}: state ${G.state}`); break; } pts.push([G.wave * K.SQUIRT, K.phNow(G)]); } return pts; };
+  const at = (pts, x) => pts.find(p => p[0] === x)[1];
+  const Lb = K.LEVELS['1B'].learn.find(l => l.titr === 'wb'), Ld = K.LEVELS['1B'].learn.find(l => l.titr === 'dip'); if (!Lb || !Ld) bad('missing weak-base or H₃PO₄ run');
+  const seen = new Set(); for (let s = 1; s <= 60; s++) { const T = K.titrSetup(s, 'wb'); seen.add(T.pid); const p = K.PAIR[T.pid], pts = run(Lb, T);
+    if (Math.abs(at(pts, T.N / 2) - p.pKa) > 0.06) bad(`wb ${T.pid}: half-way ${at(pts, T.N / 2).toFixed(3)} vs pKa ${p.pKa.toFixed(3)}`);
+    for (let i = 1; i < pts.length; i++) if (pts[i][1] > pts[i - 1][1] + 1e-9) bad('wb curve rises');
+    let big = 0, x = 0; for (let i = 1; i < pts.length; i++) { const d = pts[i - 1][1] - pts[i][1]; if (d > big) { big = d; x = pts[i][0]; } } if (Math.abs(x - T.N) > K.SQUIRT) bad(`wb ${T.pid}: jump at ${x}, eq ${T.N}`);
+    if (pts[0][1] > Lb.band[1] || pts[pts.length - 1][1] < Lb.band[0]) bad(`wb leaves band ${pts[0][1]}–${pts[pts.length - 1][1]}`);
+    if (!(at(pts, T.N + K.SQUIRT) < 3)) bad(`wb ${T.pid}: one squirt past equivalence still reads ${at(pts, T.N + K.SQUIRT).toFixed(2)} (the Found button needs < 3)`);
+    const q = K.cardEqPt('1B', { run: true, pid: T.pid, base: true, mmol: T.N / 10, V: 100 }); if (Math.abs(q.num - at(pts, T.N)) > 0.03) bad(`wb eq pH card ${q.num} vs curve ${at(pts, T.N).toFixed(3)}`); if (!(q.num < 7)) bad('wb eq pH not below 7');
+    const qi = K.cardIndTitr(q.num, true); if (qi.options.length !== 4) bad('wb indicator card: ' + qi.options.length + ' choices'); }
+  if (seen.size !== K.TITR_BASES.length) bad('not every weak base comes up');
+  for (let s = 1; s <= 40; s++) { const T = K.titrSetup(s, 'wa'), pts = run(K.LEVELS['1B'].learn.find(l => l.titr === 'wa'), T), q = K.cardEqPt('1B', { run: true, pid: T.pid, base: false, mmol: T.N / 10, V: 100 });
+    if (Math.abs(q.num - at(pts, T.N)) > 0.03) bad(`wa eq pH card ${q.num} vs curve ${at(pts, T.N).toFixed(3)}`); if (!(q.num > 7)) bad('wa eq pH not above 7');
+    const qi = K.cardIndTitr(q.num, false); if (qi.options.length !== 4) bad('wa indicator card short'); if (!/phenol/.test(qi.answer)) bad('wa indicator: ' + qi.answer); }
+  const Ns = new Set(); for (let s = 1; s <= 30; s++) { const T = K.titrSetup(s, 'dip'); Ns.add(T.N); const pts = run(Ld, T);
+    if (T.N % (2 * K.SQUIRT)) bad('dip N not a whole number of half squirts');
+    const pk2 = -Math.log10(K.H3PO4_KA[1]); if (Math.abs(at(pts, 3 * T.N / 2) - pk2) > 0.06) bad(`dip: second half-way ${at(pts, 3 * T.N / 2).toFixed(3)} vs pKa2 ${pk2.toFixed(3)}`);
+    for (let i = 1; i < pts.length; i++) if (pts[i][1] < pts[i - 1][1] - 1e-9) bad('dip curve falls');
+    const d = i => pts[i][1] - pts[i - 1][1], ix = x => pts.findIndex(p => p[0] === x);
+    if (!(d(ix(T.N)) + d(ix(T.N + K.SQUIRT)) > 2.5)) bad(`dip: first jump too small ${(d(ix(T.N)) + d(ix(T.N + K.SQUIRT))).toFixed(2)}`);
+    if (!(d(ix(2 * T.N)) + d(ix(2 * T.N + K.SQUIRT)) > 2)) bad('dip: second jump too small');
+    if (pts[pts.length - 1][1] < 10.5 || pts[pts.length - 1][1] > Ld.band[1]) bad('dip end pH ' + pts[pts.length - 1][1].toFixed(2));
+    if (at(pts, 2 * T.N + K.SQUIRT) < 10.5) bad(`dip: just past the 2nd jump reads ${at(pts, 2 * T.N + K.SQUIRT).toFixed(2)} (Found needs ≥ 10.5)`);
+    if (pts[0][1] < Ld.band[0]) bad('dip start below band'); }
+  if (Ns.size < 2) bad('dip: one size only');
+  /* equilibrium cards: ICE answers match a brute-force solve, shortcut and quadratic both accepted */
+  let iceN = 0, quad = 0; for (let i = 0; i < 400; i++) { const q = K.cardICE('1B'); iceN++; const m = plain(q.prompt).match(/([\d.]+) M/), C = +m[1], k = sci(plain(q.prompt).split('=').pop()).v;
+    const base = /weak base/.test(q.topic), x = (-k + Math.sqrt(k * k + 4 * k * C)) / 2, ph = base ? 14 + Math.log10(x) : -Math.log10(x);
+    if (Math.abs(ph - q.num) > q.tol) bad(`ICE ${q.pair}: ${q.num} vs exact ${ph.toFixed(3)}`); if (/quadratic/.test(q.why)) quad++; if (q.num < 1 || q.num > 13.5) bad('ICE pH out of range ' + q.num);
+    if (base !== (q.num > 7)) bad('ICE base/acid side wrong ' + q.num); }
+  if (!quad) bad('ICE: the 5% rule never fails (no quadratic case)');
+  for (let i = 0; i < 200; i++) { const q = K.cardEqPt('1B'); const base = /M HCl\./.test(plain(q.prompt)); if (base ? q.num >= 7 : q.num <= 7) bad('eqpt side ' + q.num + ' ' + plain(q.prompt));
+    if (!/Total volume/.test(q.why)) bad('eqpt why has no volume step'); }
+  for (let x = 3.3; x <= 10.4; x += 0.1) { const q = K.cardIndTitr(x, x < 7); if (!q || q.options.length < 4) bad('indicator for titration at ' + x.toFixed(1) + ' has ' + (q && q.options.length)); }
+  /* build to spec: each level can be built, and the smallest that holds is not the smallest choice (the amount matters) */
+  for (const c of ['1B']) for (const g of ['learn', 'siege']) for (const l of K.LEVELS[c][g].filter(l => l.spec)) {
+    const T = l.beaker.target, best = K.PAIRS.filter(p => !p.body).sort((a, b) => Math.abs(a.pKa - T) - Math.abs(b.pKa - T))[0], ratio = Number((10 ** (T - K.pKa2(best))).toPrecision(2));
+    const m = K.specMin(l, best.id, ratio); if (m == null) bad(`spec ${l.id}: nothing holds with ${best.id}`); else if (m === K.SPEC_AMTS[0]) bad(`spec ${l.id}: the smallest amount already holds`);
+    const far = K.PAIRS.filter(p => !p.body && Math.abs(p.pKa - T) > 2)[0]; if (far && K.specMin(l, far.id, Number((10 ** (T - K.pKa2(far))).toPrecision(2))) === m) bad(`spec ${l.id}: a far pKa holds as lean as the best one`);
+    console.log(`  spec ${l.id}: ${best.acid} ratio ${ratio}, leanest that holds ${m} mmol`); }
+  /* coach: every lesson is filled in, and most wrong-answer reasons get a tag */
+  for (const m of K.MISCON) if (!m.t || !m.l || !m.id) bad('coach entry incomplete ' + m.id);
+  let tagged = 0, all = 0; const untag = {}; for (let i = 0; i < 600; i++) { for (const k of ['acid', 'base', 'pair', 'sa', 'sb', 'neut', 'pka', 'ratio', 'cap', 'dil', 'ind']) { const q = K.cardFor(k, i % 2 ? '1B' : '3A'); if (q.type !== 'mc') continue; for (const r of Object.values(q.whyNot)) { all++; if (K.misTag(r)) tagged++; else untag[k] = (untag[k] || 0) + 1; } } }
+  console.log(`  coach tags ${tagged}/${all} wrong-answer reasons (${(100 * tagged / all).toFixed(0)}%); untagged by kind: ${JSON.stringify(untag)}`);
+  if (K.LAB.noFail !== true || !K.LAB.sandbox) bad('Buffer Lab def'); }
 { /* rain: the buffer barely moves, plain water with extra acid moves toward 7 */
   const B = K.hhBeaker('acetic', 1, 10), b0 = K.beakerPH(B); B.V += 10 * K.RAIN_V; if (Math.abs(K.beakerPH(B) - b0) > 0.01) bad('rain moved a buffer ' + (K.beakerPH(B) - b0));
   const W = { type: 'water', pair: null, ha: 0, a: 0, xs: 0, u: 1e-8, V: 0.1 }; K.leak(W, 'H', 8); const w0 = K.beakerPH(W); W.V += 10 * K.RAIN_V; const w1 = K.beakerPH(W); if (!(w1 > w0 && w1 < 7)) bad(`rain on acid water: ${w0.toFixed(2)} → ${w1.toFixed(2)}`);
@@ -285,7 +333,7 @@ function bot(l, seed, weak) {
 }
 const rows = [];
 for (const c of ['3A', '1B']) for (const g of ['learn', 'siege']) for (const l of K.LEVELS[c][g]) {
-  if (l.titr) continue;
+  if (l.titr || l.spec) continue;
   let wins = 0, leaks = 0, three = 0, weakW = 0; for (let s = 1; s <= 20; s++) { const G = bot(l, s); if (G.state === 'win') { wins++; if (K.stars(G) === 3) three++; } leaks += G.leaks; if (bot(l, s, true).state === 'win') weakW++; }
   rows.push(`  ${c} ${(g + ' ' + l.id).padEnd(16)} wins ${String(wins).padStart(2)}/20  ★★★ ${String(three).padStart(2)}  leaks/run ${(leaks / 20).toFixed(1).padStart(4)}  weak bot ${String(weakW).padStart(2)}/20  room ${l._room || ''}`);
   if (wins < 16) bad(`${c} ${l.id}: the bot won only ${wins}/20`);

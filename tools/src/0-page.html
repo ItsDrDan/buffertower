@@ -183,6 +183,17 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
  .goal{font-size:14px;flex-basis:100%;min-height:42px}.meter{padding:4px 10px}.meter .ph{font-size:19px}.nopt{font-size:14.5px}
  .ov{bottom:auto;min-height:100%}.ov .box{max-height:none}.stage.ovopen{overflow:visible;z-index:7}}
 @media(max-width:380px){.nopts{grid-template-columns:1fr}.nopt{min-height:46px}.actrow{grid-template-columns:1fr 1fr}.actrow #mainBtn{grid-column:1/-1}}
+/* v2.1: Buffer Lab, coach, class report, spec amounts */
+.sbpanel{border:2px solid #bfe0d8;background:#f3fbf9;border-radius:16px;padding:10px 12px;margin:10px 0}.sbpanel[hidden]{display:none}.sbpanel h3{margin:0 0 6px;font-size:16px}
+.sbpair{display:flex;align-items:center;gap:8px;font-weight:800;flex-wrap:wrap}.sbpair select{flex:1;min-width:0;min-height:44px;border:2px solid #cfdbe6;border-radius:12px;background:#fff;padding:6px 8px;font-weight:700;font-size:14px}
+.sbamts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.sbamts>div{display:grid;gap:4px;font-weight:800;font-size:14px}.sbamts.off{opacity:.45}
+.step{display:flex;align-items:center;gap:6px}.step b{flex:1;text-align:center;font-size:15px}.step button{min-width:44px;min-height:44px;border-radius:12px;border:2px solid #9ccfc4;background:#fff;font-size:20px;font-weight:900;color:#2b6f62;cursor:pointer}.step button:disabled{opacity:.5;cursor:default}
+.sbdrops{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px}.sbdrops button{min-height:44px;font-size:14px;padding:6px}
+.sbread{margin:8px 0 4px;font-size:14px;line-height:1.45}
+.coach{margin-top:8px;border-left:6px solid #8b6bd0;background:#f3eefc;border-radius:12px;padding:8px 12px}.coach summary{cursor:pointer;font-weight:700}.coach p{margin:6px 0 0}
+.prtab{width:100%;border-collapse:collapse;margin:8px 0;font-size:15px;text-align:left}.prtab th,.prtab td{padding:6px 8px;border-bottom:1px solid #e3e8ee}.prtab tr.re td{background:#fff3e0;font-weight:700}body.proj .prtab{font-size:18px}
+.amts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.amts .kind{grid-template-columns:1fr;text-align:center;justify-items:center}.amts .kind i{grid-row:auto;width:auto;min-width:36px;padding:0 6px}
+@media(max-width:420px){.amts{grid-template-columns:1fr 1fr}.sbamts{grid-template-columns:1fr}}
 /* v2.0: next-wave strip, view options, class board tabs, projector class siege */
 .wprev{position:absolute;left:50%;top:1.2%;transform:translateX(-50%);z-index:3;pointer-events:none;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:3px 8px;max-width:94%;
  background:rgba(255,255,255,.9);border:2px solid #d6e2ec;border-radius:12px;padding:3px 9px;font-size:12px;font-weight:800;color:#22313b;box-shadow:0 3px 8px #0002;line-height:1.25}
@@ -203,7 +214,7 @@ body.proj .nopts{counter-reset:o}body.proj .nopt:before{counter-increment:o;cont
 </head><body>
 <div class="toast" id="toast" role="status"></div>
 <div class="app">
-<div class="projbar" id="projBar" hidden><b>📽️ Class siege</b><span>Read each card aloud. The class calls out A, B, C or D (or press A–D). Nothing is saved.</span><a href="#" id="projExit">Exit</a></div>
+<div class="projbar" id="projBar" hidden><b>📽️ Class siege</b><span>Read each card aloud. The class calls out A, B, C or D (or press A–D). Nothing is saved.</span><button type="button" class="dd-btn-quiet" id="projRep">📋 Class report</button><a href="#" id="projExit">Exit</a></div>
 <section class="hero"><div>
  <span class="badge">🛡️ Acids, Bases &amp; Buffers • ItsDrDan • CHEM 3A • 1B</span>
  <h1><span class="a">Buffer</span> <span class="b">Tower Defense</span></h1>
@@ -236,6 +247,12 @@ body.proj .nopts{counter-reset:o}body.proj .nopt:before{counter-increment:o;cont
    <div class="stage" id="stage"><div class="board" id="board"><canvas id="cv" aria-hidden="true"></canvas><div id="pads"></div></div><div class="wprev" id="wavePrev" role="note" hidden></div>
     <div class="ov hidden" id="ov" role="dialog" aria-modal="true" aria-labelledby="ovT"><div class="box" id="ovBox" tabindex="-1"></div></div></div>
    <div class="actrow" id="actRow"><button type="button" class="dd-btn" id="mainBtn">▶ Start wave 1</button><button type="button" class="dd-btn-soft dd-hint" id="playHint">💡 Hint</button><button type="button" class="dd-btn-soft" id="blastBtn" style="background:#fde8e4;border-color:#efb3a8">💥 Blast</button></div>
+   <div class="sbpanel" id="sbPanel" hidden><h3>🧪 Buffer Lab</h3>
+    <label class="sbpair">Buffer pair <select id="sbPair" aria-label="Buffer pair in the beaker"></select></label>
+    <div class="sbamts" id="sbAmts"><div><span id="sbHAl">Weak acid</span><span class="step"><button type="button" data-s="ha" data-d="-1" aria-label="Less weak acid">−</button><b><span id="sbHA">5.0</span> mmol</b><button type="button" data-s="ha" data-d="1" aria-label="More weak acid">+</button></span></div>
+     <div><span id="sbAl">Conjugate base</span><span class="step"><button type="button" data-s="a" data-d="-1" aria-label="Less conjugate base">−</button><b><span id="sbA">5.0</span> mmol</b><button type="button" data-s="a" data-d="1" aria-label="More conjugate base">+</button></span></div></div>
+    <div class="sbdrops" id="sbDrops" role="group" aria-label="Add to the beaker"><button type="button" class="dd-btn-soft" data-w="H1">+1 H₃O⁺</button><button type="button" class="dd-btn-soft" data-w="H5">+5 H₃O⁺</button><button type="button" class="dd-btn-soft" data-w="O1">+1 OH⁻</button><button type="button" class="dd-btn-soft" data-w="O5">+5 OH⁻</button><button type="button" class="dd-btn-soft" data-w="D1">+10 mL water</button></div>
+    <p class="sbread" id="sbRead" aria-live="polite"></p><p class="tip">Each drop is 0.10 mmol. Changing the pair or the mmol refills the beaker.</p></div>
    <div class="sr" id="sr" role="status" aria-live="polite"></div>
   </div>
   <div class="sidecol"><div class="curvebox" id="curveBox"><div class="cvh"><b>📈 pH curve</b><small id="curveTxt"></small></div><canvas id="curve" role="img" aria-label="pH curve of the beaker"></canvas>

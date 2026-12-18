@@ -287,8 +287,80 @@ function cardBench(c){const p=PAIR[pick(BENCH.filter(id=>c==='1B'||PAIR[id].lvl=
   num:g,sf:3,tol:0.01,unit:'g',hint:`Ratio first: [${p.base}]/[${p.acid}] = 10<sup>(pH − pKa)</sup>. Then mol ${B.start} = M × L, mol ${B.addIon} from the ratio, then grams = mol × molar mass. 3 sig figs.`,
   why:`[${p.base}]/[${p.acid}] = 10<sup>(${T.toFixed(2)} − ${pk.toFixed(2)})</sup> = ${r.toPrecision(3)}<br>mol ${B.start} = ${C.toFixed(3)} M × ${(V/1000).toFixed(3)} L = ${n0.toPrecision(3)} mol<br>mol ${B.addIon} = ${B.fromBase?`${n0.toPrecision(3)} ÷ ${r.toPrecision(3)}`:`${r.toPrecision(3)} × ${n0.toPrecision(3)}`} = ${nAdd.toPrecision(3)} mol<br>Molar mass of ${B.add} = ${M.txt} = ${M.m.toFixed(2)} g/mol<br>grams = ${nAdd.toPrecision(3)} mol × ${M.m.toFixed(2)} g/mol = <b>${g.toPrecision(3)} g</b>`,method:'acid.buffer',video:'buffer'}}
 /* 🎯 Titration Run (1B): an unknown weak acid, NaOH in squirts; find equivalence, then pH = pKa at half-way */
-const TITR_ACIDS=['acetic','formic','hf','nitrous'],SQUIRT=4;
-function titrSetup(seed){const r=mulberry(seed||1),pid=TITR_ACIDS[Math.floor(r()*TITR_ACIDS.length)],N=[32,40,48,56][Math.floor(r()*4)];return {pid,N}}
+/* v2.1: three kinds. wa = unknown weak acid + NaOH; wb = unknown weak base + HCl (pH falls, pKb from half-way); dip = H₃PO₄ + NaOH (two jumps).
+   The titrant is concentrated, so the volume stays 100.0 mL. N = units (0.1 mmol) of the unknown (dip: per proton). */
+const TITR_ACIDS=['acetic','formic','hf','nitrous'],TITR_BASES=['ammonium','methyl','hypo'],SQUIRT=4;
+const H3PO4_KA=[7.5e-3,6.2e-8,4.2e-13];   /* OpenStax App. H */
+function titrSetup(seed,kind){const r=mulberry(seed||1);kind=kind||'wa';if(kind==='dip')return {kind,pid:'phos',N:[16,24][Math.floor(r()*2)]};
+ const ids=kind==='wb'?TITR_BASES:TITR_ACIDS,pid=ids[Math.floor(r()*ids.length)],N=[32,40,48,56][Math.floor(r()*4)];return {kind,pid,N}}
+function titrMax(T){return T.kind==='dip'?2*T.N+3*SQUIRT:2*T.N}
+function titrBeaker(T){const u=1e-4,V=0.1;if(T.kind==='dip')return {type:'dip',pair:'phos',n:T.N,oh:0,ha:2*T.N,a:0,xs:0,u,V};
+ return T.kind==='wb'?{type:'hh',pair:T.pid,ha:0,a:T.N,xs:0,u,V}:{type:'hh',pair:T.pid,ha:T.N,a:0,xs:0,u,V}}
+/* charge balance for a polyprotic acid with Na⁺ from NaOH: h + Na = Kw/h + C·Σ i·αᵢ */
+function polyH(C,Na,Ks){const f=h=>{let t=1,D=1,num=0;for(let i=0;i<Ks.length;i++){t*=Ks[i]/h;D+=t;num+=(i+1)*t}return h+Na-KW/h-C*num/D};
+ let lo=-15.5,hi=1.5;for(let i=0;i<80;i++){const m=(lo+hi)/2;if(f(10**m)>0)hi=m;else lo=m}return 10**((lo+hi)/2)}
+function dipPH(B){return -Math.log10(polyH(B.n*B.u/B.V,Math.max(0,B.oh)*B.u/B.V,H3PO4_KA))}
+const kTxt=K=>{const e=Math.floor(Math.log10(K)+1e-9),m=K/10**e;return m.toFixed(1)+' × 10'+supN(e)};
+
+/* ⚖️ CHEM 1B equilibrium cards: pH of a weak acid or base alone (ICE table), and pH at the equivalence point */
+const ICE_ACIDS=['acetic','formic','hf','nitrous','hypo','carbonic'],ICE_BASES=['ammonium','methyl','hypo','acetic','hf'];
+function iceSolve(K,C){const x=(-K+Math.sqrt(K*K+4*K*C))/2,ap=Math.sqrt(K*C);return {x,ap,pct:ap/C*100}}
+const baseTxt=p=>/[⁺⁻]$/.test(p.base)&&p.salt?`${p.salt}`:p.base;   /* a salt gives the anion base: 0.100 M NaClO */
+function cardICE(c,o){o=o||{};const base=o.base!=null?o.base:RNG()<.45,pid=o.pid||pick(base?ICE_BASES:ICE_ACIDS),p=PAIR[pid],C=o.C||pick([0.0500,0.100,0.150,0.200,0.250]);
+ const sp=base?p.base:p.acid,K=Number((base?KW/p.Ka:p.Ka).toPrecision(2)),s=iceSolve(K,C),ok5=s.pct<=5,x=ok5?s.ap:s.x,other=ok5?s.x:s.ap;
+ const pX=-Math.log10(x),ph=base?14-pX:pX,num=r2(ph),alt=r2(base?14+Math.log10(other):-Math.log10(other)),Cs=C.toPrecision(3);
+ const Kn=base?'K<sub>b</sub>':'K<sub>a</sub>',eqn=base?`${sp} + H₂O ⇌ ${p.acid} + OH⁻`:`${sp} + H₂O ⇌ H₃O⁺ + ${p.base}`,ion=base?'OH⁻':'H₃O⁺';
+ return {kind:'ice',type:'num',topic:base?'pH of a weak base (ICE table)':'pH of a weak acid (ICE table)',pair:pid,
+  prompt:`⚖️ What is the pH of <b>${Cs} M ${base?baseTxt(p):sp}</b>?${base&&baseTxt(p)!==sp?` (It gives ${sp}.)`:''} ${Kn} of ${sp} = ${kTxt(K)}.`,
+  num,dp:2,tol:Math.max(0.015,Math.abs(num-alt)+0.006),poh:base?r2(pX):null,strongPH:r2(base?14+Math.log10(C):-Math.log10(C)),
+  hint:`ICE table: ${eqn}. ${Kn} = x² / (C − x). Try x ≈ √(${Kn} × C), then check that x is under 5% of C.${base?' Here x is [OH⁻]: find pOH first, then pH = 14.00 − pOH.':' Here x is [H₃O⁺], so pH = −log x.'}`,
+  why:`${eqn}<br>I: ${Cs} M · C: −x, +x, +x · E: ${Cs} − x, x, x<br>${Kn} = x² / (${Cs} − x) = ${kTxt(K)}<br>x ≈ √(${kTxt(K)} × ${Cs}) = ${s.ap.toPrecision(2)} M: ${s.pct.toFixed(1)}% of ${Cs}, ${ok5?'under 5%, so the shortcut is fine':`over 5%, so solve the quadratic: x = ${s.x.toPrecision(3)} M`}<br>${base?`[OH⁻] = x, pOH = −log(${x.toPrecision(3)}) = ${pX.toFixed(2)}<br>pH = 14.00 − ${pX.toFixed(2)} = <b>${ph.toFixed(2)}</b>`:`[H₃O⁺] = x, pH = −log(${x.toPrecision(3)}) = <b>${ph.toFixed(2)}</b>`}`,method:'eq.solveConc',video:'ph'}}
+/* o.run: from a Titration Run ({pid, base, mmol, V}); otherwise a textbook titration with volumes */
+function cardEqPt(c,o){o=o||{};const base=o.base!=null?o.base:RNG()<.35,pid=o.pid||pick(base?['ammonium','methyl']:['acetic','formic','hf','nitrous','hypo']),p=PAIR[pid];
+ const start=base?p.base:p.acid,conj=base?p.acid:p.base,tn=base?'HCl':'NaOH';let mm,V,setup;
+ if(o.run){mm=o.mmol;V=o.V||100.0;setup=`Your titration reached equivalence: every ${start} has turned into <b>${conj}</b>. The beaker now holds <b>${mm.toFixed(2)} mmol ${conj}</b> in ${V.toFixed(1)} mL.`}
+ else{const Va=pick([20.00,25.00,40.00,50.00]),Ca=pick([0.100,0.120,0.150,0.200]),Cb=pick([0.100,0.150,0.200]);mm=Va*Ca;const Vb=mm/Cb;V=Va+Vb;
+  setup=`<b>${Va.toFixed(2)} mL of ${Ca.toFixed(3)} M ${base?baseTxt(p):start}</b> is titrated with <b>${Cb.toFixed(3)} M ${tn}</b>.`;o.Vb=Vb;o.Va=Va;o.Ca=Ca;o.Cb=Cb}
+ const K=Number((base?p.Ka:KW/p.Ka).toPrecision(2)),Cc=mm/V,x=Math.sqrt(K*Cc),ph=base?-Math.log10(x):14+Math.log10(x),num=r2(ph);
+ const Kn=base?'K<sub>a</sub>':'K<sub>b</sub>',Kg=base?`K<sub>a</sub> of ${conj} = ${kTxt(K)}`:`K<sub>a</sub> of ${start} = ${kaTxt(p)}`;
+ const steps=o.run?'':`mmol ${start} = ${o.Va.toFixed(2)} mL × ${o.Ca.toFixed(3)} M = ${mm.toFixed(2)} mmol<br>mL ${tn} = ${mm.toFixed(2)} mmol ÷ ${o.Cb.toFixed(3)} M = ${o.Vb.toFixed(2)} mL<br>Total volume = ${o.Va.toFixed(2)} + ${o.Vb.toFixed(2)} = ${V.toFixed(2)} mL<br>`;
+ return {kind:'eqpt',type:'num',topic:'pH at the equivalence point',pair:pid,
+  prompt:`🎯 ${setup} What is the pH at the <b>equivalence point</b>? (${Kg})`,num,dp:2,tol:0.02,halfPH:pKa2(p),seven:true,
+  hint:`At equivalence only ${conj} is left, and it is a weak ${base?'acid':'base'}. [${conj}] = mmol ÷ total mL. ${base?'':'K<sub>b</sub> = K<sub>w</sub> / K<sub>a</sub>. '}Then x = √(${Kn} × [${conj}]) is [${base?'H₃O⁺':'OH⁻'}].`,
+  why:`${steps}[${conj}] = ${mm.toFixed(2)} mmol ÷ ${V.toFixed(2)} mL = ${Cc.toPrecision(3)} M<br>${base?`${Kn} = ${kTxt(K)}`:`K<sub>b</sub> = K<sub>w</sub> / K<sub>a</sub> = 1.0 × 10⁻¹⁴ ÷ ${kaTxt(p)} = ${kTxt(K)}`}<br>${conj} + H₂O ⇌ ${base?`H₃O⁺ + ${p.base}`:`${p.acid} + OH⁻`}: x = √(${kTxt(K)} × ${Cc.toPrecision(3)}) = ${x.toPrecision(3)} M<br>${base?`pH = −log(${x.toPrecision(3)}) = <b>${ph.toFixed(2)}</b>. Below 7: a weak base titrated with a strong acid leaves a weak acid behind.`:`pOH = −log(${x.toPrecision(3)}) = ${(-Math.log10(x)).toFixed(2)}, pH = 14.00 − ${(-Math.log10(x)).toFixed(2)} = <b>${ph.toFixed(2)}</b>. Above 7: a weak acid titrated with a strong base leaves a weak base behind.`}`,method:'acid.titration',video:'buffer'}}
+/* which indicator fits a titration's equivalence pH. rising: NaOH added (the pH climbs); falling: HCl added */
+function cardIndTitr(eq,falling,what){const mid=i=>(i.lo+i.hi)/2,near=(a,b)=>Math.abs(mid(a)-eq)-Math.abs(mid(b)-eq),inn=INDICATORS.filter(i=>eq>=i.lo-0.2&&eq<=i.hi+0.2).sort(near);
+ const ans=inn[0]||INDICATORS.slice().sort(near)[0],far=shuf(INDICATORS.filter(i=>eq<i.lo-0.8||eq>i.hi+0.8)).slice(0,3);
+ return mc({kind:'ind',topic:'Choosing an indicator for a titration',target:eq,prompt:`🎨 ${what||'This titration’s equivalence point'} is at <b>pH ${eq.toFixed(2)}</b>. Which indicator should you use, so its color changes right at the jump?`,answer:indTxt(ans),
+  wrong:far.map(i=>{const early=falling?i.lo>eq:i.hi<eq;return [indTxt(i),`${i.name} changes between pH ${i.lo.toFixed(1)} and ${i.hi.toFixed(1)}, so it would change color <b>${early?'before':'after'}</b> the equivalence point (pH ${eq.toFixed(2)}): you would stop ${early?'too early':'too late'}.`]}),
+  hint:'Pick the indicator whose color-change range includes the pH at equivalence. One drop at the jump moves the pH right through that range.',
+  why:`${ans.name} changes between pH ${ans.lo.toFixed(1)} and ${ans.hi.toFixed(1)}. The equivalence pH, ${eq.toFixed(2)}, is in that range, so the color flips with the same drop that makes the pH jump. ${eq>7.2?'A weak acid titrated with NaOH ends above 7.':eq<6.8?'A weak base titrated with HCl ends below 7.':''}`,method:'acid.indicators',video:'ph'})}
+
+/* 📐 Build to spec (1B): pick the pair, the ratio, and how many mmol to make. The smallest amount that holds earns ★. */
+const SPEC_AMTS=[2,4,6,8,10,12];
+function specHolds(def,pid,ratio,total){const B=hhBeaker(pid,ratio,total),G={B,band:bandOf(def,Object.assign({target:def.beaker.target},B))};
+ for(const w of def.waves){for(const k of parseWave(w,1)){if(k==='H'||k==='O'){leak(B,k,1);if(!inBand(G,beakerPH(B)))return false}}}return true}
+function specMin(def,pid,ratio){for(const a of SPEC_AMTS)if(specHolds(def,pid,ratio,a))return a;return null}
+
+/* 🧑‍🏫 misconception coach: tag each wrong-answer reason; the same mix-up three times brings a 30-second lesson */
+const MISCON=[
+ {id:'acidbase',re:/is a base, not an acid|is an acid, not a base|catches (H₃O⁺|OH⁻), not|Two (bases|acids)/,t:'Acids catch OH⁻, bases catch H₃O⁺',l:'An <b>acid</b> gives H⁺, so it cancels OH⁻ (HA + OH⁻ → A⁻ + H₂O). A <b>base</b> takes H⁺, so it cancels H₃O⁺ (A⁻ + H₃O⁺ → HA + H₂O). Adding an acid to an acid problem only makes it worse.'},
+ {id:'fakeH',re:/alcohol|bonded to carbon|ester|sugar|neither H⁺ nor OH⁻|covalent/,t:'Not every H is acidic, not every OH is hydroxide',l:'Acidic H’s sit on <b>–COOH</b> groups or on the strong-acid list. C–H hydrogens never leave. An alcohol’s –OH (CH₃OH, sugars) is covalent, not OH⁻. Salts like NaCl and KNO₃ are spectators.'},
+ {id:'neut',re:/cancel|leftover|equal amounts|don’t add them/,t:'Neutralization: subtract, then see what is left',l:'Each H₃O⁺ cancels one OH⁻. Subtract the smaller amount from the bigger one: the <b>leftover</b> sets the pH. Only equal amounts give exactly 7.'},
+ {id:'cap',re:/mmol beats it|is there to catch/,t:'Capacity is the mmol on the catching side',l:'A buffer can only take as much H₃O⁺ as it has A⁻, and as much OH⁻ as it has HA. Compare the <b>mmol</b> coming in with the mmol of that side.'},
+ {id:'flip',re:/upside down|\[acid\]\/\[base\]|log\(acid|acid over base/i,t:'The log term is base over acid',l:'pH = pKa + log( <b>[A⁻]</b> / <b>[HA]</b> ). Base on top. More base than acid → the log is positive → pH above pKa. Say it out loud: “base over acid, pH goes up.”'},
+ {id:'poh',re:/pOH/,t:'pOH is not pH',l:'[OH⁻] gives <b>pOH</b> first. Then pH = 14.00 − pOH. A basic solution must end with pH above 7: if yours is below 7, you stopped at pOH.'},
+ {id:'sign',re:/the sign|comes out positive/i,t:'pH = −log[H₃O⁺]',l:'log of a number below 1 is negative, so the minus sign makes pH positive. [H₃O⁺] = 1.0 × 10⁻³ M → log = −3 → pH = <b>3.00</b>.'},
+ {id:'strongweak',re:/strong acid|strong base|too weak|spectator|treats it as|fully ionize|only a small part|no blast|strong-acid list/i,t:'Strong vs. weak',l:'Strong acids and bases (HCl, HBr, HI, HNO₃, HClO₄, NaOH, KOH) break apart <b>100%</b>: [H₃O⁺] = C. Weak ones break apart only a little: you need K and an ICE table. Anions of strong acids (Cl⁻, NO₃⁻) are spectators: they take no H⁺.'},
+ {id:'conj',re:/conjugate|one H⁺|differ/i,t:'Conjugate pairs differ by one H⁺',l:'Take <b>one</b> H⁺ off the acid to get its conjugate base: HF → F⁻, NH₄⁺ → NH₃, H₂PO₄⁻ → HPO₄²⁻. The charge drops by exactly one. Two H⁺ apart is not a pair.'},
+ {id:'react',re:/before<\/b> the leak|reaction first|Do the reaction/i,t:'Reaction first, then Henderson–Hasselbalch',l:'Added H₃O⁺ turns A⁻ into HA (A⁻ − x, HA + x). Added OH⁻ turns HA into A⁻. Do that in <b>mmol</b> first, then put the new amounts into pH = pKa + log(A⁻/HA).'},
+ {id:'dir',re:/wrong direction|goes <b>(down|up)/i,t:'Acid lowers pH, base raises it',l:'Add H₃O⁺ (acid) → pH goes <b>down</b>. Add OH⁻ (base) → pH goes <b>up</b>. A buffer only makes the move smaller; it never reverses it.'},
+ {id:'half',re:/half-way/i,t:'Half-way vs. equivalence',l:'<b>Half-way</b>: half the HA is used, [A⁻] = [HA], pH = pKa (flat part of the curve). <b>Equivalence</b>: all of it is used, the pH jumps (steep part). Equivalence uses twice the titrant of half-way.'},
+ {id:'seven',re:/gives 7|always 7|= 7 at equivalence/i,t:'Equivalence is not always pH 7',l:'Strong acid + strong base → pH 7.00. Weak acid + NaOH → A⁻ is left, a weak base → pH <b>above</b> 7. Weak base + HCl → BH⁺ is left → pH <b>below</b> 7.'},
+ {id:'dil',re:/dilut|toward 7|Water does not neutralize|after the rain|the volume/i,t:'Water changes concentration, not mol',l:'Dilution lowers [HA] and [A⁻] by the same factor, so a buffer’s <b>ratio</b> and pH stay put. A strong acid alone gets less acidic: its pH moves toward 7.'},
+ {id:'range',re:/changes between pH|stays (red|yellow|blue|pink|colorless)/i,t:'An indicator’s range',l:'Each indicator flips color over about 1.5 to 2 pH units. Pick one whose range <b>includes</b> the pH you care about (the band, or the equivalence point). Outside its range it shows one flat color.'},
+ {id:'pka',re:/within 1|pKa (is )?(far|too)|ratio.*far from 1|units from pH|works best within/i,t:'Pick a pKa near the target',l:'A buffer works best within <b>±1</b> of its pKa, where [A⁻]/[HA] is between 0.1 and 10. Pick the pair whose pKa is closest to the pH you need.'}];
+function misTag(msg){const s=String(msg||'');for(const m of MISCON)if(m.re.test(s))return m.id;return null}
 
 /* 🔮 predict the beaker's pH after the next wave, if nothing is caught (towerless levels) */
 function waveWords(s,def){const n=waveCount(s),w=[];if(n.H)w.push(`${n.H} H₃O⁺`);if(n.W)w.push(`${n.W} CH₃COOH (¼ each)`);if(n.O)w.push(`${n.O} OH⁻`);if(n.B)w.push(`${n.B} NH₃ (¼ each)`);if(n.X)w.push(`a boss of ${def.boss} OH⁻`);return w.join(' and ')}
@@ -312,10 +384,11 @@ const RECENT={};function cardFor(kind,course,ctx){ctx=ctx||{};if(ctx.pair||ctx.e
 function cardFor1(kind,course,ctx){
  if(kind==='acid')return cardAcid(course,ctx.pair);if(kind==='base')return cardBase(course,ctx.pair);if(kind==='pair')return cardPair(course,ctx.pair);
  if(kind==='sa'||kind==='sb')return cardStrong(kind);if(kind==='neut')return cardNeut();
- if(kind==='dil')return cardDil(course);if(kind==='ind')return cardInd(ctx.target!=null&&ctx.target>=3.3&&ctx.target<=10.4?ctx.target:null)||cardInd();if(kind==='bench')return cardBench(course);
+ if(kind==='dil')return cardDil(course);if(kind==='ice')return cardICE(course);if(kind==='eqpt')return cardEqPt(course);if(kind==='ind')return cardInd(ctx.target!=null&&ctx.target>=3.3&&ctx.target<=10.4?ctx.target:null)||cardInd();if(kind==='bench')return cardBench(course);
  /* Lab checks between waves now and then ask a bench, indicator or dilution question (v2.0) */
  if((kind==='ph'||kind==='hh')&&!ctx.exact){const r=RNG();if(r<.1)return cardBench(course);if(r<.16)return cardDil(course);if(r<.21)return cardInd()}
  if(kind==='ph')return ctx.live&&RNG()<.4?cardPH('live',ctx.live):!ctx.exact&&RNG()<.15?cardNeut():cardPH();
+ if(kind==='hh'&&!ctx.exact){const r=RNG();if(r<.08)return cardICE(course);if(r<.14)return cardEqPt(course)}
  if(kind==='hh'){const b=ctx.beaker;const r=ctx.exact?.9:RNG();if(b&&b.pair&&r<.5&&b.ha*b.u>1e-4&&b.a*b.u>1e-4){const q=cardHH(PAIR[b.pair],b.ha*b.u*1000,b.a*b.u*1000);if(q)return q}if(r<.65)return cardRatio();if(r<.8)return cardCap();return cardHH()}
  if(kind==='pka')return cardPKa(ctx.target);if(kind==='ratio')return cardRatio(ctx.pair,ctx.target);if(kind==='cap')return cardCap();
  return cardAcid(course)}
@@ -370,7 +443,10 @@ const LEVELS={
    {id:'b-pka',t:'Pick a pKa near the target',waves:['H4O4'],builds:1,perWave:0,kinds:['pair'],beaker:{type:'hh',target:4.90,total:8},intro:'Your beaker must hold one pH. A buffer works best when its <b>pKa</b> is within 1 of that pH. First pick the pair, then set its ratio.',video:'bufCap'},
    {id:'b-ratio',t:'Set the ratio',waves:['H5O5'],builds:1,perWave:0,kinds:['pair'],beaker:{type:'hh',target:7.50,total:10},intro:'<b>Henderson–Hasselbalch</b>: pH = pKa + log([A⁻]/[HA]). Above the pKa you need more base than acid; below it, more acid.',video:'buffer'},
    {id:'b-shift',t:'Leaks shift the ratio',waves:['H6','O6'],builds:1,perWave:1,kinds:['pair'],card:'hh',gate:[2],beaker:{type:'hh',target:3.80,total:10},intro:'Each H₃O⁺ that leaks in turns some A⁻ into HA (A⁻ + H₃O⁺ → HA + H₂O). Do the reaction in mmol first, then use Henderson–Hasselbalch.',video:'bufAdd'},
-   {id:'b-titr',t:'Titration Run: find the pKa',titr:true,waves:['O'+SQUIRT],builds:0,perWave:0,kinds:[],speed:140,gap:.08,star3:99,beaker:{type:'hh',pair:'acetic',ha:40,a:0,u:1e-4,V:0.1},band:[1,13],intro:'The beaker holds an <b>unknown weak acid</b>. Tap 💧 to add NaOH, 0.40 mmol at a time, and watch the pH curve. Near the <b>equivalence point</b> the pH jumps. Half-way there, half the HA has turned into A⁻, so [A⁻] = [HA] and <b>pH = pKa</b>. Find the pKa, then name the acid.',method:'acid.buffer',video:'buffer'},
+   {id:'b-titr',t:'Titration Run: find the pKa',titr:'wa',waves:['O'+SQUIRT],builds:0,perWave:0,kinds:[],speed:140,gap:.08,star3:99,beaker:{type:'hh',pair:'acetic',ha:40,a:0,u:1e-4,V:0.1},band:[1,13],intro:'The beaker holds an <b>unknown weak acid</b>. Tap 💧 to add NaOH, 0.40 mmol at a time, and watch the pH curve. Near the <b>equivalence point</b> the pH jumps. Half-way there, half the HA has turned into A⁻, so [A⁻] = [HA] and <b>pH = pKa</b>. Find the pKa, then name the acid.',method:'acid.buffer',video:'buffer'},
+   {id:'b-titr2',t:'Titration Run: a weak base',titr:'wb',waves:['H'+SQUIRT],builds:0,perWave:0,kinds:[],speed:140,gap:.08,star3:99,beaker:{type:'hh',pair:'ammonium',ha:0,a:40,u:1e-4,V:0.1},band:[1,13],intro:'Now the beaker holds an <b>unknown weak base</b>, and you add <b>HCl</b>. The pH starts high and <b>falls</b>. Half-way to equivalence, [B] = [BH⁺], so the pH there is the <b>pKa of BH⁺</b>, and pKb = 14.00 − pKa. Find the pKb, then name the base.',method:'acid.titration',video:'buffer'},
+   {id:'b-titr3',t:'Titration Run: two jumps (H₃PO₄)',titr:'dip',waves:['O'+SQUIRT],builds:0,perWave:0,kinds:[],speed:140,gap:.08,star3:99,beaker:{type:'hh',pair:'phos',ha:40,a:0,u:1e-4,V:0.1},band:[1,13],intro:'Phosphoric acid, H₃PO₄, gives up its H⁺ <b>one at a time</b>, so its curve has <b>two jumps</b>. Each jump uses the same mmol of NaOH. Between them, half the H₂PO₄⁻ has turned into HPO₄²⁻, so pH = <b>pKa₂</b>: the phosphate buffer inside your cells.',method:'acid.titration',video:'buffer'},
+   {id:'b-spec',t:'Build to spec',spec:true,waves:['H6','O12'],builds:0,perWave:0,kinds:[],star3:99,beaker:{type:'hh',target:4.50},band:.25,intro:'📐 A lab needs a buffer at <b>pH 4.50</b> that can take <b>6 H₃O⁺</b> (0.60 mmol), then <b>12 OH⁻</b> (6 to undo that, and 6 more). You pick the pair, the ratio, and <b>how many mmol</b> to make. No towers: your design holds or it doesn’t. ★ for the leanest build that holds.',method:'acid.buffer',video:'bufCap'},
    {id:'b-predict',t:'Predict, then watch',predict:true,waves:['H6','O9'],builds:0,perWave:0,kinds:[],star3:99,beaker:{type:'hh',target:4.70,total:10},band:.5,intro:'No towers. Before each wave, 🔮 <b>predict</b> the pH with Henderson–Hasselbalch, then watch every drop land. Reaction first (mmol), then the ratio.',video:'bufAdd'},
    {id:'b-cap',t:'Small buffer, small capacity',waves:['H6','H6'],builds:2,perWave:1,kinds:['acid','base','pair'],beaker:{type:'hh',target:9.30,total:3},band:.3,intro:'Same ratio, less buffer: a 3 mmol buffer fails sooner than a 10 mmol one. Capacity depends on the <b>amounts</b>, not just the ratio.',video:'bufCap'},
    {id:'b-blood',t:'The blood buffer',waves:['H4','O3'],builds:2,perWave:1,kinds:['acid','base','pair'],beaker:{type:'hh',pair:'blood',ha:60,a:1200,u:2e-5,V:0.1},band:[7.35,7.45],intro:'Blood is a giant buffer: H₂CO₃ / HCO₃⁻ with about <b>20 times</b> more HCO₃⁻. pKa 6.10 + log(20) = 7.40. The band is tight: 7.35 to 7.45.',video:'bufBlood'}],
@@ -384,12 +460,16 @@ const LEVELS={
    {id:'lowcap',t:'Thin Buffer',waves:['H9O2','O10H2','H11O3'],builds:2,kinds:['acid','base','pair'],card:'hh',gate:[2,3],beaker:{type:'hh',target:5.10,total:3},band:.3,refill:true},
    {id:'blood2',t:'Code Blue (blood)',waves:['H9O2','O8H2','H12O3'],builds:2,kinds:['acid','base','pair'],beaker:{type:'hh',pair:'blood',ha:60,a:1200,u:2e-5,V:0.1},band:[7.35,7.45],blasts:1,blastN:6},
    {id:'storm1b',t:'Equivalence Storm',waves:['H14O3','O15H3','H17O4'],builds:2,kinds:['acid','base','pair'],card:'hh',gate:[1,2,3],beaker:{type:'hh',target:6.50,total:5},speed:52,gap:.6,blasts:1,blastN:8},
+   {id:'spec2',t:'Spec Sheet: Pool (pH 7.40)',spec:true,waves:['O8','H16'],builds:0,perWave:0,kinds:[],star3:99,beaker:{type:'hh',target:7.40},band:.2,tip:'📐 Design it: 8 OH⁻, then 16 H₃O⁺, inside ±0.20. ★ for the leanest build that holds.'},
+   {id:'spec3',t:'Spec Sheet: Cleaner (pH 9.60)',spec:true,waves:['H5','O15','H10'],builds:0,perWave:0,kinds:[],star3:99,beaker:{type:'hh',target:9.60},band:.25,tip:'📐 Design it: 5 H₃O⁺, then 15 OH⁻, then 10 H₃O⁺. Above the pKa you have more base than acid, so which side runs out first?'},
    {id:'final1b',t:'Master Buffer',shop:true,tip:'The last wave ends with a 💀 <b>boss</b>: one blob of 10 OH⁻, like a drop of NaOH. Every catch by an acid side chips off one OH⁻. Get your acid sides full before it comes.',waves:['H13O3','O15H3','H17O4','O13H4','H4X'],boss:10,builds:2,kinds:['acid','base','pair'],card:'hh',gate:[2,4],beaker:{type:'hh',target:8.80,total:5},speed:54,gap:.55,blasts:2,blastN:8,refill:true}]}};
 /* defaults */
 for(const c of ['3A','1B'])for(const g of ['learn','siege'])LEVELS[c][g].forEach(l=>{Object.assign(l,Object.assign({perWave:1,speed:44,gap:.9,blasts:0,blastN:6,card:'pick',gate:[],star3:2,refill:false},Object.assign({},l)));
  if(!l.beaker)l.beaker=W3;if(!l.band)l.band=l.beaker.type==='water'?[6.0,8.0]:l.beaker.type==='buf'?[6.6,7.8]:0.25;l.course=c;l.learn=g==='learn'});
 const ENDLESS={'3A':{id:'endless',t:'Endless Siege',endless:true,shop:true,boss:8,kinds:['acid','base','pair'],builds:2,perWave:1,card:'mix',beaker:W3,band:[6.0,8.0],blasts:1,blastN:6,refill:true,gap:.8,speed:44,gate:[],star3:0},
  '1B':{id:'endless',t:'Endless Siege',endless:true,shop:true,boss:8,kinds:['acid','base','pair'],builds:2,perWave:1,card:'mix',beaker:{type:'hh',target:null,total:10},band:.25,blasts:1,blastN:6,refill:true,gap:.8,speed:44,gate:[],star3:0}};
+/* 🧪 Buffer Lab: free play, nothing to win or lose. The page fills the beaker from the student's pair and mmol. */
+const LAB={id:'lab',t:'Buffer Lab',tip:'No towers and no losing here. Pick a pair and how many mmol of each part, then add H₃O⁺, OH⁻ or water with the buttons under the board. Watch the pH, the curve and the indicator. Try plain water next to a buffer.',sandbox:true,noFail:true,kinds:[],waves:[],builds:0,perWave:0,blasts:0,blastN:6,card:'pick',gate:[],star3:0,refill:false,speed:120,gap:.12,beaker:{type:'hh',target:null},band:[0,14]};
 ENDLESS['3A'].course='3A';ENDLESS['1B'].course='1B';
 /* endless waves lean one way (a balanced wave just flips a buffer back and forth), and grow */
 /* from wave 3 weak acids join; every 5th wave ends with a titration boss */
@@ -402,7 +482,7 @@ function endlessWave(n){const big=5+2*n,small=1+Math.floor(n/2),w=n>=3?`W${Math.
    h + pos/V − CT/V · Ka/(Ka + h) − Kw/h = 0, with pos = a − xs (net spectator charge) and CT = ha + a. */
 function solveH(pos,CT,Ka,V){const f=h=>h+pos/V-(CT>0?CT/V*Ka/(Ka+h):0)-KW/h;let lo=-15.5,hi=1.5;
  for(let i=0;i<80;i++){const m=(lo+hi)/2;if(f(10**m)>0)hi=m;else lo=m}return 10**((lo+hi)/2)}
-function beakerPH(B){const Ka=B.pair?PAIR[B.pair].Ka:1;return -Math.log10(solveH((B.a-B.xs)*B.u,(B.ha+B.a)*B.u,Ka,B.V))}
+function beakerPH(B){if(B.type==='dip')return dipPH(B);const Ka=B.pair?PAIR[B.pair].Ka:1;return -Math.log10(solveH((B.a-B.xs)*B.u,(B.ha+B.a)*B.u,Ka,B.V))}
 function beakerH(B){return 10**-beakerPH(B)}
 /* make a 1B beaker from the pair and ratio: total mmol split so base/acid = ratio; u = 0.10 mmol per creature */
 function hhBeaker(pid,ratio,total){const u=1e-4,mm=total||10,acid=mm/(1+ratio),base=mm-acid;return {type:'hh',pair:pid,ha:acid/0.1,a:base/0.1,xs:0,u,V:0.1}}
@@ -410,7 +490,7 @@ function newBeaker(def){const b=def.beaker;if(b.type==='water')return {type:'wat
  if(b.type==='buf'||(b.type==='hh'&&b.pair&&b.ha!=null))return {type:b.type,pair:b.pair,ha:b.ha,a:b.a,xs:0,u:b.u,V:b.V};return null}
 /* n units of H₃O⁺ (k 'H') or OH⁻ (k 'O') fall in; n may be a fraction (a weak acid). First they cancel leftover strong base/acid,
    then the buffer part that catches them, then whatever is left stays as extra strong acid/base. */
-function leak(B,k,n){let r=n==null?1:n;if(k==='H'){if(B.xs<0){const t=Math.min(r,-B.xs);B.xs+=t;r-=t}if(r>0&&B.a>0){const t=Math.min(r,B.a);B.a-=t;B.ha+=t;r-=t}if(r>0)B.xs+=r}
+function leak(B,k,n){let r=n==null?1:n;if(B.type==='dip'){B.oh+=k==='O'?r:-r;B.a=Math.max(0,Math.min(2*B.n,B.oh));B.ha=2*B.n-B.a;return}if(k==='H'){if(B.xs<0){const t=Math.min(r,-B.xs);B.xs+=t;r-=t}if(r>0&&B.a>0){const t=Math.min(r,B.a);B.a-=t;B.ha+=t;r-=t}if(r>0)B.xs+=r}
  else{if(B.xs>0){const t=Math.min(r,B.xs);B.xs-=t;r-=t}if(r>0&&B.ha>0){const t=Math.min(r,B.ha);B.ha-=t;B.a+=t;r-=t}if(r>0)B.xs-=r}}
 const cloneB=B=>Object.assign({},B);
 /* the beaker's whole curve: pH after net k units of OH⁻ (k > 0) or H₃O⁺ (k < 0) more than now. Used for the live pH curve and predictions. */
@@ -429,10 +509,10 @@ function parseWave(s,seed){const n=waveCount(s),list=[],r=mulberry(seed);
  for(let i=0;i<n.X;i++)list.push('X');return list}
 /* net units a wave adds if nothing is caught: + = OH⁻ (base), − = H₃O⁺ (acid) */
 function waveNet(s,def){const n=waveCount(s);return n.O+n.B*WEAK+n.X*((def&&def.boss)||0)-n.H-n.W*WEAK}
-function newGame(def,seed){seed=seed||1;const G={def,seed,t:0,wave:0,nWaves:def.endless||def.titr?Infinity:def.waves.length,spawn:[],spawnT:0,cr:[],towers:{},builds:def.builds,blasts:def.blasts,
+function newGame(def,seed){seed=seed||1;const G={def,seed,t:0,wave:0,nWaves:def.endless||def.titr||def.sandbox?Infinity:def.waves.length,spawn:[],spawnT:0,cr:[],towers:{},builds:def.builds,blasts:def.blasts,
  B:newBeaker(def),net:0,leaks:0,leakH:0,leakO:0,caught:0,score:0,coins:0,waveLeaks:0,state:'prep',uid:0,minPH:99,maxPH:-1,wrong:0,shown:0};if(G.B)G.band=bandOf(def,G.B);return G}
-function setBeaker(G,pid,ratio){const b=G.def.beaker;G.B=hhBeaker(pid,ratio,b.total);G.B.target=b.target!=null?b.target:G.target;G.band=bandOf(G.def,G.B)}
-function waveText(G,i){return G.def.titr?'O'+SQUIRT:G.def.endless?endlessWave(i+1):G.def.waves[i]}
+function setBeaker(G,pid,ratio,total){const b=G.def.beaker;G.B=hhBeaker(pid,ratio,total||b.total);G.B.target=b.target!=null?b.target:G.target;G.band=bandOf(G.def,G.B)}
+function waveText(G,i){return G.def.sandbox?(G.sbWave||'H1'):G.def.titr?(G.def.titr==='wb'?'H':'O')+SQUIRT:G.def.endless?endlessWave(i+1):G.def.waves[i]}
 function startWave(G){const s=waveText(G,G.wave);G.spawn=parseWave(s,G.seed*31+G.wave);G.spawnT=0;G.state='wave';G.waveStr=s;G.speed=G.def.endless?Math.min(62,G.def.speed+G.wave*2):G.def.speed;G.gap=G.def.endless?Math.max(.45,G.def.gap-G.wave*.03):G.def.gap}
 function placeTower(G,pad,kind,pid,big){const cap=CAP[kind]*(big?2:1);G.towers[pad]={kind,pair:pid,cap,ha:kind==='acid'?cap:kind==='pair'?cap/2:0,a:kind==='base'?cap:kind==='pair'?cap/2:0,cd:0,fx:0};return G.towers[pad]}
 function upCost(T){const l=T.lv||0;return l>=SHOP.max?null:SHOP.up[l]}
@@ -449,7 +529,7 @@ function phNow(G){return G.B?beakerPH(G.B):7}
 function inBand(G,ph){const [lo,hi]=G.band;return ph>=lo-1e-9&&ph<=hi+1e-9}
 /* one tick. Returns a list of events for the page to draw: spawn, catch (tower can't: dry), leak, wave, win, fail */
 function step(G,dt){const ev=[];if(G.state!=='wave')return ev;G.t+=dt;
- if(G.spawn.length){G.spawnT-=dt;if(G.spawnT<=0){const k=G.spawn.shift();G.cr.push({id:++G.uid,k,d:G.def.titr?PLEN-70:0,dead:0,wob:(G.uid*37)%100/100,n:k==='X'?G.def.boss:1});G.spawnT=G.gap;ev.push({k:'spawn'})}}
+ if(G.spawn.length){G.spawnT-=dt;if(G.spawnT<=0){const k=G.spawn.shift();G.cr.push({id:++G.uid,k,d:G.def.titr||G.def.sandbox?PLEN-70:G.def.spec?PLEN-260:0,dead:0,wob:(G.uid*37)%100/100,n:k==='X'?G.def.boss:1});G.spawnT=G.gap;ev.push({k:'spawn'})}}
  for(const c of G.cr){if(c.dead)continue;c.d+=G.speed*dt*(c.k==='Na'||c.k==='Cl'?.8:c.k==='W'||c.k==='B'?.7:c.k==='X'?.5:c.k==='D'?.9:1);
   if(c.d>=PLEN){c.dead=1;if(c.k==='D'){const ph0=phNow(G);G.B.V+=RAIN_V;G.rain=(G.rain||0)+1;ev.push({k:'rain',c,ph0,ph:phNow(G)})}else if(c.k==='H'||c.k==='O'||c.k==='W'||c.k==='X'||c.k==='B'){const acid=c.k==='H'||c.k==='W',amt=c.k==='W'||c.k==='B'?WEAK:c.n;leak(G.B,acid?'H':'O',amt);G.net+=acid?-amt:amt;
     G.leaks+=c.k==='X'?c.n:1;G.waveLeaks++;if(c.k==='H'||c.k==='W')G.leakH++;else G.leakO+=c.k==='X'?c.n:1;const ph=phNow(G);ev.push({k:'leak',c,ph})}else ev.push({k:'spect',c})}}
@@ -461,9 +541,9 @@ function step(G,dt){const ev=[];if(G.state!=='wave')return ev;G.t+=dt;
   else if(dry&&!T.dryNote){T.dryNote=1;ev.push({k:'dry',pad:+pad,c:dry,T})}}
  G.cr=G.cr.filter(c=>!c.dead||false);
  const ph=phNow(G);G.minPH=Math.min(G.minPH,ph);G.maxPH=Math.max(G.maxPH,ph);
- if(!inBand(G,ph)){G.state='fail';ev.push({k:'fail',ph});return ev}
+ if(!G.def.noFail&&!inBand(G,ph)){G.state='fail';ev.push({k:'fail',ph});return ev}
  if(!G.spawn.length&&!G.cr.length){G.wave++;G.score+=50;let got=0;if(G.def.shop){got=5+(G.waveLeaks?0:5);G.coins+=got}G.waveLeaks=0;for(const p in G.towers)G.towers[p].dryNote=0;
   if(G.wave>=G.nWaves){G.state='win';ev.push({k:'win'})}else{G.state='prep';G.builds+=G.def.perWave;ev.push({k:'wave',n:G.wave,coins:got})}}
  return ev}
-function stars(G){if(G.state!=='win')return 0;return 1+(G.wrong<=1&&!G.shown?1:0)+(G.leaks<=G.def.star3?1:0)}
+function stars(G){if(G.state!=='win')return 0;return 1+(G.wrong<=1&&!G.shown?1:0)+(G.def.spec?(G.lean?1:0):G.leaks<=G.def.star3?1:0)}
 /*CORE-END*/
