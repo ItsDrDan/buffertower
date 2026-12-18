@@ -55,7 +55,7 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .modes>.dd-group,.modes>.dd-mgroup>.dd-group{grid-column:1/-1;margin:6px 0 0}
 .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
 .mode{cursor:pointer;text-align:left;border:2px solid var(--ma);border-bottom-width:5px;border-radius:16px;background:linear-gradient(145deg,#ffffffa6,var(--mb));padding:10px 12px;display:grid;grid-template-columns:44px 1fr;column-gap:10px;align-items:center;min-height:64px;box-shadow:0 4px 12px #2634400d;transition:transform .15s,box-shadow .15s}
-.mode:hover{transform:translateY(-3px);box-shadow:0 10px 20px #26344018}
+@media (hover:hover){.mode:hover{transform:translateY(-3px);box-shadow:0 10px 20px #26344018}}
 .mode.on{outline:3px solid var(--ma);outline-offset:3px}
 .mode .ic{grid-row:span 2;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--ma);color:#fff;font-size:22px}
 .mode b{font-size:17px;line-height:1.2}.mode small{font-size:12px;color:#4c5a65;font-weight:600}
@@ -118,7 +118,7 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .kind b{font-size:16px}.kind small{font-size:12.5px;color:#4c5a65;font-weight:600}
 .nopts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 4px}
 .nopt{min-height:52px;border:2px solid #dcd6c8;border-bottom-width:4px;border-radius:14px;background:#fff;font-weight:800;font-size:15.5px;cursor:pointer;padding:6px 8px;line-height:1.2}
-.nopt:hover:not(:disabled){border-color:var(--blue)}.nopt.sel{border-color:var(--blue);background:#eaf5fd}
+@media (hover:hover){.nopt:hover:not(:disabled){border-color:var(--blue)}}.nopt.sel{border-color:var(--blue);background:#eaf5fd}
 .nopt.right{border-color:#4fa36a;background:#e8f7ec}.nopt.wrong{border-color:#d9776f;background:#fdeeed;opacity:.8}
 .numrow{display:flex;gap:8px;align-items:center;margin:6px 0}
 .num{flex:1;min-width:0;min-height:52px;font-size:19px;font-weight:700;border:2px solid #9fb6c8;border-radius:14px;padding:8px 12px}

@@ -2,6 +2,8 @@
 /* ---------- painted art (assets/*.webp from ART-BRIEF.md); a missing picture just disappears ---------- */
 /* HAVE lists the pictures in assets/ so missing ones are never requested (no 404s); add a name when its picture arrives */
 const HAVE=new Set(['logo','bea','hydro','twins','mode-school','mode-siege','mode-endless','oxy','cut-start','cut-capacity','cut-blood','cut-win','mode-daily','mode-check','badge-first','badge-ten','badge-fifty','badge-s5','badge-tower','badge-pairs','badge-catch','badge-lab','badge-exact','badge-clean','badge-school','badge-stars','badge-all','badge-blood','badge-w5','badge-w10','badge-d3','badge-d7','badge-daily','badge-shelf']);
+/* phones: Safari's floating bottom bar covers about 60 px, so a revealed card or button stops above it */
+const BM=matchMedia('(pointer:coarse)').matches?72:12;
 const ART=(n,cls,alt)=>HAVE.has(n)?`<img src="assets/${n}.webp" class="${cls||''}" alt="${alt||''}" onerror="this.remove()">`:'';
 const POR={'l-pair':'twins','b-ratio':'twins'};
 const SCENE={'l-acid':'cut-start','b-pka':'cut-start','l-cap':'cut-capacity','b-cap':'cut-capacity','lowcap':'cut-capacity','b-blood':'cut-blood','blood2':'cut-blood'};
@@ -418,11 +420,13 @@ function buildPads(){$('pads').innerHTML=PADS.map(([x,y],i)=>`<button type="butt
 
 /* ---------- overlays (cards pause the game) ---------- */
 function ovShow(h,kind){if(!S.ov){const a=document.activeElement;S.opener=a&&a!==document.body&&!$('ovBox').contains(a)?a:null}S.ov=kind||'box';S.ovAt=performance.now();$('pads').inert=true;$('actRow').inert=true;$('ovBox').innerHTML=h;$('ov').classList.remove('hidden');$('stage').classList.add('ovopen');$('mainBtn').disabled=true;
- if(window.ddView)setTimeout(()=>{try{ddView.reveal($('ovBox'),{block:'nearest',keep:$('stage')})}catch(e){}},30);
+ if(window.ddView)setTimeout(()=>{try{ddView.reveal($('ovBox'),{block:'nearest',keep:$('stage'),margin:BM})}catch(e){}},30);
  setTimeout(()=>{if(!S.ov)return;const f=$('ovBox').querySelector('.num,.dd-btn,.nopt,.kind');if(f&&!('ontouchstart' in window))f.focus({preventScroll:true});else if(!$('ovBox').contains(document.activeElement))$('ovBox').focus({preventScroll:true})},60)}
 /* a fast double tap must not answer the card that just opened under the finger */
 $('ovBox').addEventListener('click',e=>{if(e.isTrusted&&performance.now()-(S.ovAt||0)<350&&e.target.closest('button')){e.stopPropagation();e.preventDefault()}},true);
 function ovHide(){S.ov=null;$('ov').classList.add('hidden');$('stage').classList.remove('ovopen');$('ovBox').innerHTML='';S.card=null;$('pads').inert=false;$('actRow').inert=false;hud();
+ /* phones: the Start button below the board must not stay under Safari's bottom bar */
+ if(BM>12&&window.ddView&&S.G&&S.G.state==='prep')try{ddView.reveal($('actRow'),{block:'nearest',keep:$('stage'),margin:BM})}catch(e){}
  setTimeout(()=>{const o=S.opener;if(!S.ov&&o&&document.contains(o)&&!o.disabled&&!('ontouchstart' in window))o.focus({preventScroll:true})},0)}
 const methodH=id=>window.ddMethod&&id&&ddMethod.has(id)?ddMethod.html(id):'';
 function intro(){const d=S.def,G=S.G;
@@ -457,7 +461,7 @@ function askCard(q,o){o=o||{};S.card={q,o,missed:false,assisted:false,sel:null,d
 function cardMiss(slip,msg){const c=S.card;if(!c.missed){c.missed=true;S.G.wrong++;skNote(c.q,false);track({topic:c.q.topic,correct:false,slip});revMiss(c.q)}J.streak=0;sfx('bad');$('nfb').innerHTML=`<div class="bad">${msg}</div>`;
  if(c.o.stakes){/* Endless (Test yourself): a wrong first try loses this build; the reason still shows */c.done=true;$('ovBox').querySelectorAll('.nopt').forEach(b=>{b.disabled=true;if(b.dataset.k===c.q.answer)b.classList.add('right')});if($('numIn'))$('numIn').disabled=true;['cCheck','cHint','cShow','cCancel'].forEach(id=>{if($(id))$(id).hidden=true});$('ovBox').querySelectorAll('.dd-calc-btn').forEach(b=>b.hidden=true);
   $('nfb').innerHTML=`<div class="bad">${msg.replace(/ Try another\.$/,'')}<br><b>${c.o.lostTxt||'Test mode: this build is lost.'}</b> Right answer: <b>${c.q.type==='mc'?c.q.answer:c.q.dp!=null?c.q.num.toFixed(c.q.dp):esc(fmt(c.q.num,c.q.sf))}</b>.</div>${methodH(c.q.method)}<button type="button" class="dd-btn" id="cGo">${esc(c.o.lostGo||'Back to the siege →')}</button>`;$('cGo').onclick=()=>{const o=c.o;ovHide();if(o.lost)o.lost()};return}
- if(window.ddView)try{ddView.reveal($('nfb'),{block:'nearest',keep:$('ovBox')})}catch(e){}}
+ if(window.ddView)try{ddView.reveal($('nfb'),{block:'nearest',keep:$('ovBox'),margin:BM})}catch(e){}}
 function cardCheck(){const c=S.card;if(!c||c.done)return;const q=c.q;
  if(q.type==='mc'){if(!c.sel)return;if(c.sel!==q.answer){const b=$('ovBox').querySelector(`.nopt[data-k="${CSS.escape(c.sel)}"]`);if(b){b.classList.add('wrong');b.disabled=true}
    return cardMiss(q.kind,'🔎 '+MD(q.whyNot[c.sel]||'Not quite.')+' Try another.')}return cardDone(false)}
@@ -481,7 +485,7 @@ function cardDone(shown){const c=S.card;if(!c||c.done)return;c.done=true;const q
  const ans=q.type==='num'?`Answer: <b>${q.dp!=null?q.num.toFixed(q.dp):esc(fmt(q.num,q.sf))}${q.unit?' '+q.unit:''}</b><br>`:'';
  $('nfb').innerHTML=`<div class="good">${shown?'👀 ':first?'✅ Right! ':'✅ Got it. '}${ans}${MD(q.why)}${shown?'<br><small>Shown: no XP for this one.</small>':''}</div>${methodH(q.method)}<button type="button" class="dd-btn" id="cGo">${esc(c.o.go||'Back to the siege →')}</button>`;
  $('cGo').onclick=()=>{const o=c.o;ovHide();if(o.done)o.done(q,first)};$('cGo').focus({preventScroll:true});
- if(window.ddView)try{ddView.reveal($('cGo'),{block:'nearest',keep:$('ovBox')})}catch(e){}}
+ if(window.ddView)try{ddView.reveal($('cGo'),{block:'nearest',keep:$('ovBox'),margin:BM})}catch(e){}}
 function cardKind(kind){const d=S.def;if(d.card==='pick')return kind;if(d.card==='mix'){const lab=S.course==='1B'?'hh':'ph';return revDue(lab)&&!revDue(kind)?lab:RNG()<.5?kind:lab}return d.card}
 function liveCtx(){const G=S.G;return {live:G.B&&G.B.type==='water'?beakerH(G.B):null,beaker:G.B,target:G.target}}
 
@@ -529,7 +533,7 @@ function mainTap(){const G=S.G,d=S.def;if(S.ov)return;if(G.state==='wave'){if(pe
  if(d.beaker.type==='hh'&&!G.B)return setupBeaker();
  const n=G.wave+1;if((d.gate||[]).includes(n)||(d.endless&&n>1&&n%3===0)){askCard(cardFor(S.course==='1B'?'hh':'ph',S.course,liveCtx()),{title:`🧪 Lab check before wave ${n}`,noHint:d.endless,go:`▶ Start wave ${n}`,done:(q,first)=>{if(first){G.builds++;toast('🧪 Lab check right: +1 build!')}go()}});return}
  if(d.predict&&G.predFor!==G.wave){G.predFor=G.wave;const q=cardPredict(G.B,waveText(G,G.wave),d);askCard(q,{title:`🔮 Predict before wave ${n}`,go:`▶ Watch wave ${n}`,done:(q2,first)=>{G.pred={after:q2.after,said:q2.type==='num'?q2.num:q2.after,first};go()}});return}
- go();function go(){startWave(G);S.waveAt=performance.now();S.paused=false;S.hintPad=null;meter('');hud();sfx('ding');S.fx.banner={s:d.endless?`Wave ${G.wave+1}`:`Wave ${G.wave+1} of ${G.nWaves}`,sub:/X/.test(G.waveStr)?'💀 Boss wave':'',t:1.6};if(/X/.test(G.waveStr)){const m=`💀 Boss wave! A blob of ${d.boss} OH⁻ comes last, like a drop of NaOH. Each catch by an acid side chips off one OH⁻. If it reaches the beaker, all that is left falls in at once.`;log(m,'warn');toast(m)}if(window.ddView&&matchMedia('(max-width:700px)').matches)try{ddView.reveal($('stage'),{block:'nearest'})}catch(e){}}}
+ go();function go(){startWave(G);S.waveAt=performance.now();S.paused=false;S.hintPad=null;meter('');hud();sfx('ding');S.fx.banner={s:d.endless?`Wave ${G.wave+1}`:`Wave ${G.wave+1} of ${G.nWaves}`,sub:/X/.test(G.waveStr)?'💀 Boss wave':'',t:1.6};if(/X/.test(G.waveStr)){const m=`💀 Boss wave! A blob of ${d.boss} OH⁻ comes last, like a drop of NaOH. Each catch by an acid side chips off one OH⁻. If it reaches the beaker, all that is left falls in at once.`;log(m,'warn');toast(m)}if(window.ddView&&matchMedia('(max-width:700px)').matches)try{ddView.reveal($('stage'),{block:'nearest',margin:BM})}catch(e){}}}
 function blastTap(){const G=S.G,d=S.def;if(S.ov||G.state!=='wave'||G.blasts<1)return;
  ovShow(`<p class="ovk">💥 ${G.blasts} blast${G.blasts>1?'s':''} left · each one is ${d.blastN} units</p><h3 id="ovT">Which blast?</h3>
   <div class="kinds"><button type="button" class="kind" data-k="sa" style="--kc:#e5544b"><i>H⁺</i><b>Strong acid blast</b><small>${d.blastN} H₃O⁺ · cancels OH⁻ on the tube</small></button><button type="button" class="kind" data-k="sb" style="--kc:#3d7fd6"><i>OH</i><b>Strong base blast</b><small>${d.blastN} OH⁻ · cancels H₃O⁺ on the tube</small></button></div>
