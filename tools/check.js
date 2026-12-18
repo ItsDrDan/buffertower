@@ -87,7 +87,8 @@ for (let i = 0; i < 3000; i++) {
     /* flipped forms (v1.9): the answer is the conjugate of the tower's species, checked by formula rule; no wrong choice is */
     const turnOK = (q, tag, from, want) => { if (q.answer !== want) bad(`${tag}: answer ${q.answer} is not ${want}`);
       if (!K.isConjPair(...(tag === 'acid-turn' || tag === 'pair-partner' ? [from, q.answer] : [q.answer, from]))) bad(`${tag}: ${from} / ${q.answer} not a conjugate pair`);
-      q.options.filter(o => o !== q.answer).forEach(o => { if (o !== from && (tag === 'base-turn' ? K.isConjPair(o, from) : K.isConjPair(from, o))) bad(`${tag}: wrong choice ${o} also pairs with ${from}`); }); };
+      q.options.filter(o => o !== q.answer).forEach(o => { if (o !== from && (tag === 'base-turn' ? K.isConjPair(o, from) : K.isConjPair(from, o))) bad(`${tag}: wrong choice ${o} also pairs with ${from}`); });
+      Object.entries(q.whyNot).forEach(([o, r]) => { if (new RegExp('(^|[^A-Za-z0-9₀-₉])' + q.answer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z0-9₀-₉⁺⁻])').test(plain(r))) bad(`${tag}: the reason for ${o} gives away the answer ${q.answer}`); }); };
     let q = K.cardAcid(c); mcOK(q, 'acid');
     if (q.form === 'turn') { forms.acid++; turnOK(q, 'acid-turn', K.PAIR[q.pair].acid, K.PAIR[q.pair].base); } else {
     if (cat(q.answer) !== 'WA' || !weakAcidF.has(q.answer)) bad('acid answer not a weak acid: ' + q.answer);

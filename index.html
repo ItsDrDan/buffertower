@@ -349,22 +349,22 @@ function cardAcid(c,pid){const p=weakAcids(c).find(x=>x.id===pid)||pick(weakAcid
   why:`${p.acid} ${SUB[p.acid]?SUB[p.acid][3]:'is a weak acid'}. Your tower catches OH⁻: <b>${EQ.acid(p)}</b>. Each catch turns one ${p.acid} into its conjugate base, ${p.base}.`,method:'acid.strong',video:'strength'})}
 /* flipped cards (v1.9): given the tower, what does each catch turn it into? / which partner makes the buffer? */
 const acidOfBase=f=>{const q=PAIRS.find(x=>!x.body&&x.base===f);return q?q.acid:null},baseOfAcid=f=>{const q=PAIRS.find(x=>!x.body&&x.acid===f);return q?q.base:null};
-function cardAcidTurn(c,p){const others=shuf([...new Set(weakBases(c).map(x=>x.base))].filter(b=>b!==p.base&&b!==p.acid)).slice(0,2);
+function cardAcidTurn(c,p){const others=shuf([...new Set(weakBases(c).map(x=>x.base))].filter(b=>b!==p.base&&b!==p.acid&&acidOfBase(b)!==p.base)).slice(0,2);
  return mc({kind:'acid',form:'turn',topic:'Weak acids catch OH⁻',prompt:`Your 🟠 <b>acid tower</b> holds ${p.acid}. Each catch: <b>${p.acid} + OH⁻ → ? + H₂O</b>. What does ${p.acid} become?`,answer:p.base,pair:p.id,
-  wrong:[[p.acid,`Each catch moves one H⁺ from ${p.acid} to OH⁻, so ${p.acid} can’t stay the same: it loses one H⁺ and becomes ${p.base}.`],
-   ...others.map(b=>[b,`${b} is the conjugate base of ${acidOfBase(b)}, a different acid. Take one H⁺ (one H and one + charge) off ${p.acid} and you get ${p.base}.`])],
+  wrong:[[p.acid,`Each catch moves one H⁺ from ${p.acid} to OH⁻, so ${p.acid} can’t stay the same: it loses one H⁺. Which choice is ${p.acid} with one H⁺ removed?`],
+   ...others.map(b=>[b,`${b} is the conjugate base of ${acidOfBase(b)}, a different acid. Start from ${p.acid} itself and take one H⁺ (one H and one + charge) off.`])],
   hint:`A weak acid gives one H⁺ to OH⁻. Remove <b>one H</b> from the formula and make the charge <b>one lower</b>.`,
   why:`<b>${EQ.acid(p)}</b>. ${p.acid} gives one H⁺ to OH⁻ and becomes its conjugate base, ${p.base}. That is why an acid tower runs low on ${p.acid} as it catches: it is turning into ${p.base}.`,method:'acid.conj',video:'conj'})}
-function cardBaseTurn(c,p){const others=shuf([...new Set(weakBases(c).map(x=>x.acid))].filter(a=>a!==p.acid&&a!==p.base)).slice(0,2);
+function cardBaseTurn(c,p){const others=shuf([...new Set(weakBases(c).map(x=>x.acid))].filter(a=>a!==p.acid&&a!==p.base&&baseOfAcid(a)!==p.acid)).slice(0,2);
  return mc({kind:'base',form:'turn',topic:'Conjugate bases catch H₃O⁺',prompt:`Your 🟢 <b>base tower</b> holds ${p.base}. Each catch: <b>${p.base} + H₃O⁺ → ? + H₂O</b>. What does ${p.base} become?`,answer:p.acid,pair:p.id,
-  wrong:[[p.base,`Each catch moves one H⁺ from H₃O⁺ onto ${p.base}, so ${p.base} can’t stay the same: it gains one H⁺ and becomes ${p.acid}.`],
-   ...others.map(a=>[a,`${a} is the acid of a different pair (it goes with ${baseOfAcid(a)}). Add one H⁺ (one H and one + charge) to ${p.base} and you get ${p.acid}.`])],
+  wrong:[[p.base,`Each catch moves one H⁺ from H₃O⁺ onto ${p.base}, so ${p.base} can’t stay the same: it gains one H⁺. Which choice is ${p.base} with one H⁺ added?`],
+   ...others.map(a=>[a,`${a} is the acid of a different pair (it goes with ${baseOfAcid(a)}). Start from ${p.base} itself and add one H⁺ (one H and one + charge).`])],
   hint:`A base takes one H⁺ from H₃O⁺. Add <b>one H</b> to the formula and make the charge <b>one higher</b>.`,
   why:`<b>${EQ.base(p)}</b>. ${p.base} takes one H⁺ and turns back into its conjugate acid, ${p.acid}.`,method:'acid.conj',video:'conj'})}
-function cardPairPartner(c,p){const ions=Object.values(STRONG_ANION),ion=pick(ions),others=shuf([...new Set(weakBases(c).map(x=>x.base))].filter(b=>b!==p.base&&b!==p.acid)).slice(0,2);
+function cardPairPartner(c,p){const ions=Object.values(STRONG_ANION),ion=pick(ions),others=shuf([...new Set(weakBases(c).map(x=>x.base))].filter(b=>b!==p.base&&b!==p.acid&&acidOfBase(b)!==p.base)).slice(0,2);
  return mc({kind:'pair',form:'partner',topic:'Buffer pairs',prompt:`Your 🟣 <b>buffer tower</b> already holds the weak acid <b>${p.acid}</b>. Which one is its <b>own conjugate base</b>, so the tower can catch H₃O⁺ too?`,answer:p.base,pair:p.id,
   wrong:[[ion,`${ion} comes from a <b>strong</b> acid (${ANION_OF[ion]}). It is far too weak a base to catch H₃O⁺, so it can’t be the base half of a buffer.`],
-   ...others.map(b=>[b,`${b} is the conjugate base of ${acidOfBase(b)}, not of ${p.acid}. ${p.acid} minus one H⁺ is ${p.base}.`])],
+   ...others.map(b=>[b,`${b} is the conjugate base of ${acidOfBase(b)}, not of ${p.acid}. Start from ${p.acid} itself and take one H⁺ off.`])],
   hint:`The conjugate base is the acid with <b>one H⁺ removed</b>: one fewer H, charge one lower.`,
   why:`${p.acid} − H⁺ = <b>${p.base}</b>. Together they buffer: ${EQ.acid(p)} and ${EQ.base(p)}.`,method:'acid.buffer',video:'buffer'})}
 function baseOpt(p){return p.base}
@@ -486,7 +486,7 @@ function cardPredict(B,s,def){const n=waveCount(s),net=waveNet(s,def),after=phAf
 /* which cards each level can ask: 'pick' (tower kind decides), 'ph' (3A Lab check), 'hh' (1B Lab check) */
 /* no repeats: the same answer for the same kind does not come back within the last 3 cards of that kind (forced pairs and exact reviews are left alone) */
 const RECENT={};function cardFor(kind,course,ctx){ctx=ctx||{};if(ctx.pair||ctx.exact||ctx.live||ctx.beaker)return cardFor1(kind,course,ctx);const R=RECENT[kind]=RECENT[kind]||[];let q;
- for(let t=0;t<8;t++){q=cardFor1(kind,course,ctx);const k=String(q.answer!=null?q.answer:q.num)+'|'+(q.form||'');if(!R.includes(k)){R.push(k);if(R.length>3)R.shift();break}}return q}
+ for(let t=0;t<16;t++){q=cardFor1(kind,course,ctx);const k=String(q.answer!=null?q.answer:q.num)+'|'+(q.form||'');if(!R.includes(k)){R.push(k);if(R.length>3)R.shift();break}}return q}
 function cardFor1(kind,course,ctx){
  if(kind==='acid')return cardAcid(course,ctx.pair);if(kind==='base')return cardBase(course,ctx.pair);if(kind==='pair')return cardPair(course,ctx.pair);
  if(kind==='sa'||kind==='sb')return cardStrong(kind);if(kind==='neut')return cardNeut();
