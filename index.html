@@ -173,7 +173,7 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 @media(max-width:1000px){.main{grid-template-columns:1fr;grid-template-areas:"card" "ref" "jour" "vid"}}
 .logo img{display:block;width:100%;height:auto}.logo img+svg{display:none}
 .mode .ic img{width:52px;height:52px;margin:-5px;display:block;border-radius:12px}.mode .ic.art{background:none}
-.bdg{display:grid;grid-template-columns:40px 1fr;column-gap:8px;align-items:center}.bdg img{width:40px;height:40px;grid-row:span 2;filter:grayscale(1);opacity:.7}.bdg.got img{filter:none;opacity:1}.bdg .bt{min-width:0}.bdg:not(:has(img)){grid-template-columns:1fr}
+.bdg{display:grid;grid-template-columns:40px 1fr;column-gap:8px;align-items:center}.bdg img{width:40px;height:40px;grid-row:span 2;filter:grayscale(1);opacity:.7}.bdg.got img{filter:none;opacity:1}#jChip{white-space:nowrap}.bdg img{width:44px;height:44px}.bdg .bt{min-width:0}.bdg:not(:has(img)){grid-template-columns:1fr}
 .ov .scene{display:block;width:calc(100% + 32px);margin:-14px -16px 8px;height:auto;max-height:170px;object-fit:cover;border-radius:18px 18px 0 0}
 .ov .por{display:block;width:96px;height:96px;margin:0 auto -4px}
 @media(max-width:700px){.ov .scene{max-height:96px}.ov .por{width:64px;height:64px}.app{padding:10px}.hero{padding:12px 14px}.subtitle{display:none}.logo{width:64px;flex-basis:64px}
@@ -693,7 +693,7 @@ function saveJ(){try{localStorage.setItem(JK,JSON.stringify(J))}catch(e){}}
 function renderJ(){const l=Math.floor(J.xp/100)+1,i=J.xp%100,D=J.days,live=D.last===today()||(D.run&&Date.now()-new Date(D.last+'T12:00').getTime()<2*864e5);$('jChip').textContent=`Level ${l} • ${J.xp} XP${live&&D.run>1?` · 🔥 ${D.run}`:''}`;
  $('jStreak').innerHTML=`<span>🔥 ${live?D.run:0}-day streak</span><span>Best: ${D.best} day${D.best===1?'':'s'}</span>${J.daily[S.course]&&J.daily[S.course].d===today()?`<span>📅 Today: wave ${J.daily[S.course].best}</span>`:'<span>📅 Today’s Daily Siege is waiting</span>'}`;
  const ks=REV_KINDS.filter(k=>J.sk[k]);$('skills').innerHTML=ks.length?'<h4>🎯 Skills (your last tries)</h4>'+ks.map(k=>{const s=J.sk[k],r=[...s].filter(x=>x==='1').length,m=mastered(s),due=J.rev&&J.rev[k];return `<div class="sk ${m?'m':''}"><b>${m?'⭐ ':''}${REV_NAME[k]}${due?' 🔁':''}</b><span class="bar" role="img" aria-label="${r} of ${s.length} right"><i style="width:${Math.round(r/s.length*100)}%"></i></span><small>${r}/${s.length}</small></div>`}).join(''):'<p class="tip">🎯 Answer cards to see your skills here. ⭐ = mastered (5 of your last 6 right).</p>';$('lvl').textContent='Level '+l;$('xpFill').style.width=i+'%';$('xpTxt').textContent=i+' / 100 XP';
- $('badges').innerHTML=BADGES.map(([id,t,d])=>`<div class="bdg ${J.badges[id]?'got':''}">${ART('badge-'+id)}<div class="bt"><b>${t}</b>${d}</div></div>`).join('')}
+ $('badges').innerHTML=BADGES.map(([id,t,d])=>`<div class="bdg ${J.badges[id]?'got':''}">${ART('badge-'+id)}<div class="bt"><b>${HAVE.has('badge-'+id)?t.replace(/^\S+\s/,''):t}</b>${d}</div></div>`).join('')}
 function badgeCheck(){BADGES.forEach(([id,t,,ok])=>{if(!J.badges[id]&&ok(J)){J.badges[id]=1;toast('Badge earned: '+t)}});saveJ();renderJ()}
 function xp(n){const before=Math.floor(J.xp/100);J.xp+=n;if(Math.floor(J.xp/100)>before)toast('Level up!')}
 /* ---------- stats (track.js): one ddTrack per card ---------- */
