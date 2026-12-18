@@ -77,7 +77,7 @@ async function run() {
       J.mis={poh:{n:2,at:0,last:Date.now()}};const q=cardICE(S.course,{base:true,pid:'ammonium',C:0.1});askCard(q,{title:'t'});document.getElementById('numIn').value=q.poh.toFixed(2);cardCheck();
       if(!/pOH/.test(document.getElementById('nfb').textContent)||!document.querySelector('#nfb .coach'))return 'no coach after the 3rd pOH slip';if(!__ovFits())return 'coach too wide';ovHide();
       if('${course}'==='1B'){for(const [k,id] of [['wb','b-titr2'],['dip','b-titr3']]){S.mode='learn';S.lv=LEVELS['1B'].learn.findIndex(l=>l.titr===k);buildModes();buildLv();loadLevel();document.getElementById('goBtn').click();if(S.ov)ovHide();const G=S.G,t=S.titr;
-          if(!t||t.kind!==k)return 'titration '+k+' not set up';let n=0;while(n++<60&&G.wave*SQUIRT<t.max){mainTap();for(let i=0;i<400&&G.state==='wave';i++)onEvents(step(G,.025))}
+          if(!t||t.kind!==k)return 'titration '+k+' not set up';if(/Infinity/.test(document.getElementById('hud').textContent))return k+' HUD says Infinity';let n=0;while(n++<60&&G.wave*SQUIRT<t.max){mainTap();for(let i=0;i<400&&G.state==='wave';i++)onEvents(step(G,.025))}
           if(!/HCl|NaOH/.test(document.getElementById('curveTxt').textContent))return k+' curve text';document.getElementById('blastBtn').click();let g=0;while(S.card&&g++<12){if(!__ovFits())return k+' card too wide';__ans()}
           if(S.ov!=='end')return k+' run did not finish: '+S.ov;if(!J.learn['1B:'+id])return k+' lesson not marked done';ovHide()}
         S.mode='learn';S.lv=LEVELS['1B'].learn.findIndex(l=>l.spec);buildModes();buildLv();loadLevel();document.getElementById('goBtn').click();let g=0;while(S.card&&g++<4)__ans();

@@ -33,7 +33,7 @@
     "polyprotic acids",
     "equivalence point"
   ],
-  "version": "2.1",
+  "version": "2.1.1",
   "status": "working",
   "provides": [
     {
