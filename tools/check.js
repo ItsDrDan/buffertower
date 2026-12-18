@@ -81,18 +81,26 @@ function numOK(q, tag, expect) {
   if (q.sf != null && !(q.tol > 0 && q.tol < 0.05)) bad(tag + ' tolerance');
   if (/undefined|NaN(?!O)/.test(q.prompt + q.why)) bad(tag + ': undefined/NaN in text');
 }
+const forms = { acid: 0, base: 0, pair: 0 };
 for (let i = 0; i < 3000; i++) {
   for (const c of ['3A', '1B']) {
+    /* flipped forms (v1.9): the answer is the conjugate of the tower's species, checked by formula rule; no wrong choice is */
+    const turnOK = (q, tag, from, want) => { if (q.answer !== want) bad(`${tag}: answer ${q.answer} is not ${want}`);
+      if (!K.isConjPair(...(tag === 'acid-turn' || tag === 'pair-partner' ? [from, q.answer] : [q.answer, from]))) bad(`${tag}: ${from} / ${q.answer} not a conjugate pair`);
+      q.options.filter(o => o !== q.answer).forEach(o => { if (o !== from && (tag === 'base-turn' ? K.isConjPair(o, from) : K.isConjPair(from, o))) bad(`${tag}: wrong choice ${o} also pairs with ${from}`); }); };
     let q = K.cardAcid(c); mcOK(q, 'acid');
+    if (q.form === 'turn') { forms.acid++; turnOK(q, 'acid-turn', K.PAIR[q.pair].acid, K.PAIR[q.pair].base); } else {
     if (cat(q.answer) !== 'WA' || !weakAcidF.has(q.answer)) bad('acid answer not a weak acid: ' + q.answer);
-    q.options.filter(o => o !== q.answer).forEach(o => { if (cat(o) === 'WA') bad('acid card: wrong choice is also a weak acid: ' + o); });
+    q.options.filter(o => o !== q.answer).forEach(o => { if (cat(o) === 'WA') bad('acid card: wrong choice is also a weak acid: ' + o); }); }
     q = K.cardBase(c); mcOK(q, 'base');
+    if (q.form === 'turn') { forms.base++; turnOK(q, 'base-turn', K.PAIR[q.pair].base, K.PAIR[q.pair].acid); } else {
     if (!baseF.has(q.answer)) bad('base answer not a conjugate base: ' + q.answer);
-    q.options.filter(o => o !== q.answer).forEach(o => { if (baseF.has(o) || cat(o) === 'WB') bad('base card: wrong choice also catches H₃O⁺: ' + o); });
+    q.options.filter(o => o !== q.answer).forEach(o => { if (baseF.has(o) || cat(o) === 'WB') bad('base card: wrong choice also catches H₃O⁺: ' + o); }); }
     q = K.cardPair(c); mcOK(q, 'pair');
-    const [a, b] = q.answer.split(' / '); if (!K.isConjPair(a, b) || STRONG.includes(a)) bad('pair answer not a weak conjugate pair: ' + q.answer);
     if (c === '3A' && K.PAIR[q.pair].lvl !== '3A') bad('3A pair card used a 1B pair');
-    q.options.filter(o => o !== q.answer).forEach(o => { const [x, y] = o.split(' / '); if (K.isConjPair(x, y) && !STRONG.includes(x)) bad('pair card: wrong choice is a real buffer: ' + o); });
+    if (q.form === 'partner') { forms.pair++; turnOK(q, 'pair-partner', K.PAIR[q.pair].acid, K.PAIR[q.pair].base); } else {
+    const [a, b] = q.answer.split(' / '); if (!K.isConjPair(a, b) || STRONG.includes(a)) bad('pair answer not a weak conjugate pair: ' + q.answer);
+    q.options.filter(o => o !== q.answer).forEach(o => { const [x, y] = o.split(' / '); if (K.isConjPair(x, y) && !STRONG.includes(x)) bad('pair card: wrong choice is a real buffer: ' + o); }); }
   }
   for (const k of ['sa', 'sb']) {
     const q = K.cardStrong(k); mcOK(q, k);
@@ -124,6 +132,14 @@ for (let i = 0; i < 3000; i++) {
     const p = K.PAIR[q.pair], exact = -Math.log10(K.solveH(b / 1000, (a + b) / 1000, p.Ka, 0.1)); if (Math.abs(exact - (p.pKa + Math.log10(b / a))) > 0.011) bad(`H–H vs exact for ${t}: ${exact.toFixed(3)}`); }
 }
 
+console.log(`  flipped forms: ${forms.acid} acid, ${forms.base} base, ${forms.pair} pair (of 6,000 each)`);
+for (const f of ['acid', 'base', 'pair']) if (forms[f] < 1200 || forms[f] > 2400) bad(`flipped ${f} cards: ${forms[f]} of 6,000 (want about 30%)`);
+/* no repeats: cardFor never gives the same answer (and form) twice within 3 cards of the same kind */
+for (const c of ['3A', '1B']) for (const kind of ['acid', 'base', 'pair', 'sa', 'sb', 'pka', 'ph', 'hh', 'cap', 'neut']) {
+  const last = []; let rep = 0;
+  for (let i = 0; i < 400; i++) { const q = K.cardFor(kind, c, {}); const k = String(q.answer != null ? q.answer : q.num) + '|' + (q.form || ''); if (last.includes(k)) rep++; last.push(k); if (last.length > 3) last.shift(); }
+  if (rep > 4) bad(`${c} ${kind}: ${rep} repeats within 3 cards out of 400`);
+}
 console.log('6–7. Levels');
 const ids = new Set();
 for (const c of ['3A', '1B']) for (const g of ['learn', 'siege']) for (const l of K.LEVELS[c][g]) {
