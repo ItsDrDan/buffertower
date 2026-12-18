@@ -33,7 +33,7 @@
     "polyprotic acids",
     "equivalence point"
   ],
-  "version": "2.1.1",
+  "version": "2.2",
   "status": "working",
   "provides": [
     {
@@ -65,6 +65,11 @@
       "what": "CHEM 1B equilibrium and titration pieces: cardICE (pH of a weak acid or base from an ICE table, 5% check, quadratic fallback, pOH and strong-acid slips flagged), cardEqPt (pH at the equivalence point, textbook volumes or from a run), cardIndTitr (indicator for an equivalence pH, early/late reasons), polyH/dipPH (exact polyprotic charge balance, H₃PO₄), titrSetup/titrBeaker for weak acid, weak base and H₃PO₄ runs; plus MISCON/misTag, a tagger that sorts wrong-answer reasons into 16 named mix-ups with a 30-second lesson each",
       "where": "index.html (CORE block: cardICE, cardEqPt, cardIndTitr, polyH, dipPH, H3PO4_KA, titrSetup, titrBeaker, titrMax, specHolds, specMin, MISCON, misTag); coach() and projReport() in tools/src/2-ui.js",
       "use": "Weak acid/base, titration-curve or indicator questions in any 1B game or lab; misTag + a lesson table for a misconception coach in any game whose wrong answers carry reasons"
+    },
+    {
+      "what": "Blood-gas (ABG) cases and an exam converter: ABG_CASES (8 patients: COPD, opioid overdose, panic attack, altitude, DKA, diarrhea, vomiting, antacids) with abgMake (whole-number PaCO₂/HCO₃⁻ whose blood Henderson–Hasselbalch pH, 6.10 + log(HCO₃⁻/(0.0301·PaCO₂)), is clearly abnormal the right way), card makers for pH, acidosis/alkalosis, the disorder (with compensation reasons), the Le Chatelier shift and compensation; toMC turns any typed number card into four choices whose wrong answers are the usual slips; setCards gives the same seeded 10-card set to everyone; Na₂CO₃ + HCl and glycine titration runs (polyH with any Ka list)",
+      "where": "buffertower/tools/src/1-core.js (ABG_CASES, abgMake, abgSteps, toMC, finalCard, SETS, setCards, POLY)",
+      "use": "Copy the CORE block, or load index.html's core the way tools/check.js does; ?try=abg shows a card"
     }
   ]
 }

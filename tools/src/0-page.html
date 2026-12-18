@@ -183,6 +183,15 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
  .goal{font-size:14px;flex-basis:100%;min-height:42px}.meter{padding:4px 10px}.meter .ph{font-size:19px}.nopt{font-size:14.5px}
  .ov{bottom:auto;min-height:100%}.ov .box{max-height:none}.stage.ovopen{overflow:visible;z-index:7}}
 @media(max-width:380px){.nopts{grid-template-columns:1fr}.nopt{min-height:46px}.actrow{grid-template-columns:1fr 1fr}.actrow #mainBtn{grid-column:1/-1}}
+/* v2.2: tap-the-curve cards, number keys, curve table, ER Cases, Final Exam, light mode */
+.ptwrap{margin:6px 0 2px}.stage .ptcv,.ptcv{position:static;inset:auto;display:block;width:100%;height:190px;border:2px solid #e3e8ee;border-radius:12px;background:#fff;touch-action:manipulation;cursor:crosshair}.ptcv:focus-visible{outline:3px solid #6a4fc4;outline-offset:2px}
+.ptsel{margin:6px 0 4px;font-size:14.5px}.ptlist{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13.5px;font-weight:700;color:#4b5966}.ptlist select{flex:1;min-width:0;min-height:40px;border:2px solid #cfdbe6;border-radius:10px;background:#fff;padding:4px 6px;font:inherit}
+.kpad{display:flex;gap:8px;margin:6px 0 0}.kpad button{flex:1;min-height:46px;border:2px solid #cfdbe6;border-bottom-width:4px;border-radius:12px;background:#fff;font-weight:800;font-size:17px;cursor:pointer}.kprev{min-height:1.2em;margin:6px 0 0;font-size:14.5px}
+.abgbox{background:#fdecec;border:2px solid #f1c0c0;border-radius:12px;padding:8px 10px;margin:8px 0;font-size:15.5px}.abgbox b:first-child{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#a04040}
+.cvh{display:flex;align-items:center;gap:8px}.cvh small{flex:1}.cvtabbtn{border:2px solid #d5dce4;border-radius:10px;background:#fff;font-weight:800;font-size:12.5px;padding:3px 8px;min-height:32px;cursor:pointer}.cvtabbtn[aria-expanded="true"]{background:#efeafc;border-color:#b9a7e6}
+.cvtab{max-height:240px;overflow:auto;margin-top:6px}.cvt{width:100%;border-collapse:collapse;font-size:13.5px}.cvt caption{text-align:left;font-weight:800;font-size:12.5px;color:#4b5966;padding-bottom:4px}.cvt th,.cvt td{padding:3px 6px;border-bottom:1px solid #e9edf1;text-align:right}.cvt th:first-child,.cvt td:first-child{text-align:left}.cvt tr.now td{background:#eef7ee;font-weight:800}
+body.proj .cvt{font-size:17px}body.proj .stage .ptcv{height:300px}.ppclock{float:right;font-variant-numeric:tabular-nums}.ppclock.low{color:#c0392b}.artab td:last-child{text-align:right}.setbtns{white-space:nowrap}
+body.lite .stage *,body.lite .ov *{transition:none!important;animation:none!important}
 /* v2.1: Buffer Lab, coach, class report, spec amounts */
 .sbpanel{border:2px solid #bfe0d8;background:#f3fbf9;border-radius:16px;padding:10px 12px;margin:10px 0}.sbpanel[hidden]{display:none}.sbpanel h3{margin:0 0 6px;font-size:16px}
 .sbpair{display:flex;align-items:center;gap:8px;font-weight:800;flex-wrap:wrap}.sbpair select{flex:1;min-width:0;min-height:44px;border:2px solid #cfdbe6;border-radius:12px;background:#fff;padding:6px 8px;font-weight:700;font-size:14px}
@@ -234,7 +243,8 @@ body.proj .nopts{counter-reset:o}body.proj .nopt:before{counter-increment:o;cont
  <li>Each catch turns HA into A⁻ (or back). A tower that runs out of one side lets that kind through: <b>buffer capacity</b>.</li>
  <li>💥 Blasts are strong acids or bases: they cancel what is on the tube, and anything extra falls into the beaker.</li>
  <li>A wrong pick costs nothing but a star, and it tells you why it’s wrong.</li>
- <li>Teachers: <a href="?project&amp;mode=daily">📽️ Class siege</a> runs one big board on the projector. The class calls out each card’s answer; nothing is saved.</li></ul></details></div>
+ <li>Teachers: <a href="?project&amp;mode=daily">📽️ Class siege</a> runs one big board on the projector. The class calls out each card’s answer; nothing is saved.</li>
+ <li>Teachers: <a href="#" id="setsLink">📋 Assignable sets</a>: send a link and everyone gets the same 10 questions; the scores show in your class report.</li></ul></details></div>
 <nav class="modes dd-modes-wide" id="modes" aria-label="Choose a mode"></nav>
 <div class="main">
 <section class="card" id="practice">
@@ -255,10 +265,10 @@ body.proj .nopts{counter-reset:o}body.proj .nopt:before{counter-increment:o;cont
     <p class="sbread" id="sbRead" aria-live="polite"></p><p class="tip">Each drop is 0.10 mmol. Changing the pair or the mmol refills the beaker.</p></div>
    <div class="sr" id="sr" role="status" aria-live="polite"></div>
   </div>
-  <div class="sidecol"><div class="curvebox" id="curveBox"><div class="cvh"><b>📈 pH curve</b><small id="curveTxt"></small></div><canvas id="curve" role="img" aria-label="pH curve of the beaker"></canvas>
+  <div class="sidecol"><div class="curvebox" id="curveBox"><div class="cvh"><b>📈 pH curve</b><small id="curveTxt"></small><button type="button" class="cvtabbtn" id="cvTabBtn" aria-expanded="false" aria-controls="cvTab">📋 Table</button></div><canvas id="curve" role="img" aria-label="pH curve of the beaker"></canvas><div class="cvtab" id="cvTab" hidden></div>
     <p class="cvl"><span><i class="k1"></i>this beaker</span><span id="cvWater"><i class="k2"></i>plain water</span><span><i class="k3"></i>band</span><span><i class="k4"></i>now</span></p></div>
    <div class="opts"><button type="button" class="dd-btn-quiet" id="speedBtn" aria-pressed="false">⏩ Fast</button><button type="button" class="dd-btn-quiet" id="sndBtn" aria-pressed="true">🔊 Sound</button></div>
-   <div class="viewopts" id="viewOpts"><label>🎨 <select id="indSel" aria-label="Indicator in the beaker"></select></label><button type="button" class="dd-btn-quiet" id="cbBtn" aria-pressed="false">👁️ Color-safe</button></div><p class="tip" id="indTip"></p>
+   <div class="viewopts" id="viewOpts"><label>🎨 <select id="indSel" aria-label="Indicator in the beaker"></select></label><button type="button" class="dd-btn-quiet" id="cbBtn" aria-pressed="false">👁️ Color-safe</button><button type="button" class="dd-btn-quiet" id="liteBtn" aria-pressed="false">🪶 Light mode</button></div><p class="tip" id="indTip"></p>
    <div class="legend" aria-label="What the pieces are"><span><i style="background:#e5544b">+</i>H₃O⁺ (acid)</span><span><i style="background:#3d7fd6">−</i>OH⁻ (base)</span><span><i style="background:#f4c9a0;color:#8a4b12">HA</i>Weak acid (¼ H₃O⁺)</span><span><i style="background:#25569b">X</i>Boss: many OH⁻</span><span><i style="background:#9cc9ef;color:#1d4f86;font-size:9.5px">NH₃</i>Weak base (¼ OH⁻)</span><span><i style="background:#8fd0f5;color:#1d5a8c;font-size:10px">💧</i>Rain: 10 mL water</span><span><i data-k="acid" style="background:#f29a44">A</i>Acid tower</span><span><i data-k="base" style="background:#2f9e94">B</i>Base tower</span><span><i data-k="pair" style="background:#8b6bd0">⇄</i>Buffer tower</span><span><i style="background:#b9c2cb;font-size:10px">Na</i>Spectator</span></div>
    <h3>📜 Reaction log</h3><ol class="log" id="log"></ol><p class="tip" id="sideTip"></p></div>
  </div>

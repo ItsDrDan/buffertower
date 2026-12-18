@@ -17,6 +17,7 @@ let fails = 0, checks = 0; const ok = (c, m) => { checks++; if (!c) { fails++; c
 const HELPERS = `
 window.__ans=()=>{const c=S.card;if(!c||c.done)return false;const q=c.q;
  if(q.type==='mc'){const b=[...document.querySelectorAll('#ovBox .nopt')].find(b=>b.dataset.k===q.answer);b.click()}
+ else if(q.type==='pt'){S.card.sel=q.target;cardCheck()}
  else{document.getElementById('numIn').value=q.dp!=null?q.num.toFixed(q.dp):q.num.toPrecision(q.sf);cardCheck()}
  const go=document.getElementById('cGo');const r=go&&go.getBoundingClientRect();window.__goOK=!!go&&r.width>0&&r.right<=innerWidth+1&&r.left>=-1;go.click();return true};
 window.__wide=()=>document.documentElement.scrollWidth<=innerWidth+1;
@@ -76,9 +77,9 @@ async function run() {
       sel.value='acetic';sel.dispatchEvent(new Event('change'));if(!__wide())return 'lab wider than the screen';if(S.G.state==='fail')return 'lab failed';
       J.mis={poh:{n:2,at:0,last:Date.now()}};const q=cardICE(S.course,{base:true,pid:'ammonium',C:0.1});askCard(q,{title:'t'});document.getElementById('numIn').value=q.poh.toFixed(2);cardCheck();
       if(!/pOH/.test(document.getElementById('nfb').textContent)||!document.querySelector('#nfb .coach'))return 'no coach after the 3rd pOH slip';if(!__ovFits())return 'coach too wide';ovHide();
-      if('${course}'==='1B'){for(const [k,id] of [['wb','b-titr2'],['dip','b-titr3']]){S.mode='learn';S.lv=LEVELS['1B'].learn.findIndex(l=>l.titr===k);buildModes();buildLv();loadLevel();document.getElementById('goBtn').click();if(S.ov)ovHide();const G=S.G,t=S.titr;
+      if('${course}'==='1B'){for(const [k,id] of [['wb','b-titr2'],['dip','b-titr3'],['carb','b-titr4'],['gly','b-titr5']]){S.mode='learn';S.lv=LEVELS['1B'].learn.findIndex(l=>l.titr===k);buildModes();buildLv();loadLevel();document.getElementById('goBtn').click();if(S.ov)ovHide();const G=S.G,t=S.titr;
           if(!t||t.kind!==k)return 'titration '+k+' not set up';if(/Infinity/.test(document.getElementById('hud').textContent))return k+' HUD says Infinity';let n=0;while(n++<60&&G.wave*SQUIRT<t.max){mainTap();for(let i=0;i<400&&G.state==='wave';i++)onEvents(step(G,.025))}
-          if(!/HCl|NaOH/.test(document.getElementById('curveTxt').textContent))return k+' curve text';document.getElementById('blastBtn').click();let g=0;while(S.card&&g++<12){if(!__ovFits())return k+' card too wide';__ans()}
+          if(!/HCl|NaOH/.test(document.getElementById('curveTxt').textContent))return k+' curve text';document.getElementById('blastBtn').click();let g=0,pt=0;while(S.card&&g++<12){if(!__ovFits())return k+' card too wide';if(S.card.q.type==='pt'){pt++;const h=document.getElementById('ptCv').getBoundingClientRect().height;if(h<120||h>320)return k+' tap curve height '+h}__ans()}if(pt<2)return k+' tap cards '+pt;
           if(S.ov!=='end')return k+' run did not finish: '+S.ov;if(!J.learn['1B:'+id])return k+' lesson not marked done';ovHide()}
         S.mode='learn';S.lv=LEVELS['1B'].learn.findIndex(l=>l.spec);buildModes();buildLv();loadLevel();document.getElementById('goBtn').click();let g=0;while(S.card&&g++<4)__ans();
         const am=[...document.querySelectorAll('#ovBox .amts .kind')];if(am.length!==6)return 'spec amounts '+am.length;if(!__ovFits())return 'spec amounts too wide';am[5].click();if(!S.G.spec||S.G.spec.amt!==12)return 'spec amount not set';
@@ -86,6 +87,32 @@ async function run() {
         if(S.G.state!=='win')return 'spec 12 mmol did not hold: '+S.G.state;if(!/would have held too|leanest/.test(document.getElementById('ovBox').textContent))return 'spec note missing';ovHide()}
       return true})()`);
     ok(v21 === true, tag + ': v2.1 ' + v21);
+    /* v2.2: curve table, light mode, number keys, tap-the-curve cards, ER Cases, Final Exam, teacher set links */
+    const v22 = await page.evaluate(`(()=>{S.mode='siege';S.lv=0;buildModes();buildLv();loadLevel();document.getElementById('goBtn').click();let g=0;while(S.card&&!S.card.done&&g++<6)__ans();if(S.ov)ovHide();
+      const tb=document.getElementById('cvTabBtn');tb.click();const rows=document.querySelectorAll('#cvTab tbody tr').length;if(rows<9)return 'curve table rows '+rows;if(!__wide())return 'table too wide';tb.click();if(!document.getElementById('cvTab').hidden)return 'table did not close';
+      document.getElementById('liteBtn').click();if(!S.lite||!document.body.classList.contains('lite'))return 'light mode off';const sw=document.getElementById('stage').getBoundingClientRect().width;if(Math.abs(document.getElementById('cv').width-Math.round(sw))>2)return 'light mode canvas not 1x';
+      pop(10,10,'#f00',8);if(S.fx.parts.length)return 'light mode still makes particles';document.getElementById('liteBtn').click();if(S.lite)return 'light mode stuck on';
+      const qs=cardPH('hPH');askCard(qs,{title:'t'});if(!document.getElementById('kPad'))return 'no number keys on a sci card';const ni=document.getElementById('numIn');ni.value='3.2';ni.setSelectionRange(3,3);document.querySelector('#kPad [data-ins="E"]').click();document.querySelector('#kPad [data-ins="-"]').click();
+      ni.value+='5';ni.dispatchEvent(new Event('input'));if(ni.value!=='3.2E-5')return 'keys typed '+ni.value;if(!/10/.test(document.getElementById('kPrev').textContent))return 'no sci preview';if(!__ovFits())return 'keys too wide';ovHide();
+      for(const c of ['er']){S.mode=c;S.lv=0;buildModes();buildLv();loadLevel();if(!document.querySelector('#ovBox .abgbox'))return 'ER intro has no blood gas';if(!__ovFits())return 'ER intro too wide';document.getElementById('goBtn').click();
+        let n=0;while(S.card&&n++<6){if(!__ovFits())return 'ER card too wide';if(S.card.q.kind!=='abg')return 'ER card kind '+S.card.q.kind;__ans()}if(n!==4)return 'ER cards '+n;if(S.ov)return 'ER overlay still open: '+S.ov;
+        if(!/🩺/.test(document.getElementById('log').textContent))return 'ER log';if(S.G.state!=='prep'||S.G.B.pair!=='blood')return 'ER siege not ready';
+        let w=0;while(S.G.state!=='win'&&S.G.state!=='fail'&&w++<8){if(S.G.builds>0){padTap(PADS.findIndex((_,i)=>!S.G.towers[i]));const k=document.querySelector('#ovBox .kind[data-k="pair"]')||document.querySelector('#ovBox .kind');if(k)k.click();const sz=document.querySelector('#ovBox .sizes .kind');if(sz)sz.click();__ans();continue}mainTap();if(S.card)__ans();for(let i=0;i<3000&&S.G.state==='wave';i++)onEvents(step(S.G,.025))}
+        if(S.G.state==='win'&&!/🩺/.test(document.getElementById('ovBox').textContent))return 'ER win note';if(S.ov)ovHide()}
+      S.mode='final';buildModes();buildLv();loadLevel();if(!/Final Exam/.test(document.getElementById('ovBox').textContent))return 'no final intro';document.getElementById('goBtn').click();if(!document.getElementById('ppClock'))return 'no clock';
+      let f=0,miss=0;while(S.card&&f++<20){const q=S.card.q;if(q.type!=='mc'||q.options.length!==4)return 'final card not 4 choices';if(!__ovFits())return 'final card too wide';if(f===1){[...document.querySelectorAll('#ovBox .nopt')].find(b=>b.dataset.k!==q.answer).click();miss++;document.getElementById('cGo').click()}else __ans()}
+      if(f!==15)return 'final questions '+f;const t=document.getElementById('ovBox').textContent;if(!/14\\/15/.test(t))return 'final score: '+t.slice(0,90);const rv=document.querySelector('#ovBox [data-a]');if(!rv)return 'no review link';if(!__ovFits())return 'final results too wide';
+      rv.click();if(S.mode==='final')return 'review did not open a lesson';
+      document.getElementById('setsLink').click();if(document.querySelectorAll('#ovBox [data-copy]').length<7)return 'set links';if(!__ovFits())return 'set links too wide';ovHide();return true})()`);
+    ok(v22 === true, tag + ': v2.2 ' + v22);
+    const st = course === '1B' ? 'hh-1b' : 'ph-3a'; const sets = [];
+    for (let r = 0; r < 2; r++) { await page.goto(page0 + `?mute=1&course=${course}&set=${st}`, { waitUntil: 'load' }); await page.waitForTimeout(500); await page.evaluate(HELPERS);
+      sets.push(await page.evaluate(`(()=>{if(!/Assigned set/.test(document.getElementById('ovBox').textContent))return 'no set intro';document.getElementById('goBtn').click();const ps=[];let g=0;while(S.card&&g++<12){ps.push(S.card.q.prompt);__ans()}
+        if(ps.length!==10)return 'set cards '+ps.length;if(!/10\\/10/.test(document.getElementById('ovBox').textContent))return 'set score';return ps.join('|')})()`)); }
+    ok(sets[0] === sets[1] && sets[0].length > 40, tag + ': set ' + st + ' not the same twice: ' + String(sets[0]).slice(0, 60));
+    await page.goto(page0 + `?mute=1&course=${course}&try=abg`, { waitUntil: 'load' }); await page.waitForTimeout(900);
+    ok(await page.evaluate(`!!(S.card&&S.card.q.kind==='abg')`), tag + ': ?try=abg did not open a blood-gas card');
+    await page.goto(page0 + `?mute=1&course=${course}&mode=learn`, { waitUntil: 'load' }); await page.waitForTimeout(400); await page.evaluate(HELPERS);
     if (course === '1B') { await page.goto(page0 + '?mute=1&course=1B&try=ice', { waitUntil: 'load' }); await page.waitForTimeout(900);
       ok(await page.evaluate(`!!(S.card&&S.card.q.kind==='ice'&&/Preview/.test(document.getElementById('ovBox').textContent))`), tag + ': ?try=ice did not open an ICE card');
       await page.goto(page0 + `?mute=1&course=${course}&mode=learn`, { waitUntil: 'load' }); await page.waitForTimeout(400); await page.evaluate(HELPERS); }

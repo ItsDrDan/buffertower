@@ -20,6 +20,7 @@ return {KW,PAIRS,PAIR,pKa2,SUBST,SUB,STRONG_ANION,BAD_PAIRS,parseSp,isConjPair,c
  phAfter,phCurve,waterTwin,cardPredict,waveCount,waveNet,endlessWave,WEAK,RAIN_V,
  cardInd,cardDil,cardDilStrong,cardBench,INDICATORS,molarMass,benchOf,titrSetup,SQUIRT,TITR_ACIDS,TITR_BASES,titrBeaker,titrMax,dipPH,H3PO4_KA,cardICE,cardEqPt,cardIndTitr,specHolds,specMin,SPEC_AMTS,MISCON,misTag,LAB,
  SHOP,buyBuild,upgradeTower,refillPaid,upCost,
+ POLY,titrDown,ABG_CASES,ABG_DX,abgMake,abgPH,abgSteps,cardABG,cardABGpH,SETS,setCards,FINAL_POOL,finalCard,AREAS,areaOf,toMC,numTxt,erLevels,REV:null,
  setRng:f=>{RNG=f},mulberry};`)();
 let fails = 0; const bad = m => { fails++; if (fails < 60) console.log('  ✗ ' + m); };
 const near = (a, b, t) => Math.abs(a - b) <= t;
@@ -238,6 +239,32 @@ console.log('5d. v2.1: weak-base and H₃PO₄ runs, equilibrium cards, titratio
   /* NH₃ creatures count as ¼ OH⁻ and acid towers catch them */
   const H = K.newGame(K.LEVELS['3A'].learn.find(l => l.id === 'l-nh3'), 2); K.placeTower(H, 0, 'acid', 'acetic'); K.startWave(H); let caught = 0; for (let t = 0; t < 300 && H.state === 'wave'; t += 0.05) for (const e of K.step(H, 0.05)) if (e.k === 'catch' && e.c.k === 'B') caught++;
   if (!caught) bad('acid tower caught no NH₃'); if (K.waveNet('B4') !== 4 * K.WEAK) bad('NH₃ net'); }
+console.log('5e. v2.2: carbonate and glycine runs, blood gases, assignable sets, the exam converter');
+{ const run = T => { const B = K.titrBeaker(T), pts = [[0, K.beakerPH(B)]]; for (let u = K.SQUIRT; u <= K.titrMax(T); u += K.SQUIRT) { K.leak(B, K.titrDown(T.kind) ? 'H' : 'O', K.SQUIRT); pts.push([u, K.beakerPH(B)]); } return pts; }, at = (pts, u) => pts.find(z => z[0] === u)[1];
+  for (const kind of ['carb', 'gly']) { const L = K.LEVELS['1B'].learn.find(l => l.titr === kind); if (!L) bad('no ' + kind + ' run');
+    for (let s = 1; s <= 20; s++) { const T = K.titrSetup(s, kind), N = T.N, pts = run(T); if (N % (2 * K.SQUIRT)) bad(kind + ': half-way not a whole squirt');
+      for (let i = 1; i < pts.length; i++) if (K.titrDown(kind) ? pts[i][1] > pts[i - 1][1] + 1e-9 : pts[i][1] < pts[i - 1][1] - 1e-9) bad(kind + ': curve turns back');
+      if (pts[0][1] < L.band[0] || pts[0][1] > L.band[1] || pts[pts.length - 1][1] < L.band[0] || pts[pts.length - 1][1] > L.band[1]) bad(kind + ': leaves the band');
+      const pk2 = kind === 'carb' ? 6.37 : 9.60; if (!near(at(pts, 3 * N / 2), pk2, 0.03)) bad(`${kind}: pH at 3N/2 ${at(pts, 3 * N / 2).toFixed(3)} vs ${pk2}`);
+      const st = i => Math.abs(at(pts, i) - at(pts, i - K.SQUIRT)) + Math.abs(at(pts, i + K.SQUIRT) - at(pts, i));   /* the middle of a jump: big steps on both sides */
+      for (const u of kind === 'carb' ? [N, 2 * N] : [N]) { for (let v = K.SQUIRT; v < K.titrMax(T); v += K.SQUIRT) if (v !== u && v !== N && v !== 2 * N && Math.abs(v - u) > K.SQUIRT && st(v) >= st(u)) { bad(`${kind}: ${v} is as steep as the equivalence point ${u}`); break; } }
+      if (kind === 'gly' && !near(at(pts, N), (2.34 + 9.60) / 2, 0.1)) bad('gly: first equivalence pH ' + at(pts, N).toFixed(2) + ' is not near the pI'); } }
+  for (const C of K.ABG_CASES) { const acid = C.dx[1] === 'a', resp = C.dx[0] === 'r';
+    for (let s = 1; s <= 60; s++) { K.setRng(K.mulberry(s * 7 + 1)); const A = K.abgMake(C.id); if (!A) { bad('abg ' + C.id + ': no numbers'); break; }
+      if (!near(A.ph, Math.round(K.abgPH(A.co2, A.hco3) * 100) / 100, 1e-9)) bad('abg pH');
+      if (acid ? A.ph > 7.32 : A.ph < 7.48) bad(`abg ${C.id}: pH ${A.ph} not clearly ${acid ? 'acidosis' : 'alkalosis'}`);
+      const co2Says = A.co2 > 45 ? 'a' : A.co2 < 35 ? 'l' : '', hSays = A.hco3 < 22 ? 'a' : A.hco3 > 26 ? 'l' : '';   /* the cause moves the same way as the pH; the other value never does */
+      if ((resp ? co2Says : hSays) !== C.dx[1]) bad(`abg ${C.id}: the cause value does not point to ${C.dx}`); if ((resp ? hSays : co2Says) === C.dx[1]) bad(`abg ${C.id}: the other value also points to ${C.dx}`);
+      for (const c of ['3A', '1B']) for (const q of K.abgSteps(c, A)) { if (q.type === 'mc') { if (q.options.length !== 4 || !q.options.includes(q.answer) || q.options.some(o => o !== q.answer && !q.whyNot[o])) bad('abg card ' + q.topic + ' choices'); }
+        else if (!near(q.num, A.ph, 1e-9) || q.dp !== 2) bad('abg pH card'); } } }
+  K.setRng(Math.random);
+  for (const id in K.SETS) for (const c of K.SETS[id].c ? [K.SETS[id].c] : ['3A', '1B']) { const a = K.setCards(id, c), b = K.setCards(id, c); if (a.length !== 10) bad('set ' + id + ' has ' + a.length);
+    if (a.map(q => q.prompt + (q.answer || q.num)).join() !== b.map(q => q.prompt + (q.answer || q.num)).join()) bad('set ' + id + ' ' + c + ' is not the same each time'); }
+  for (const c of ['3A', '1B']) { if (K.FINAL_POOL[c].length !== 15) bad('final pool ' + c); for (const k of K.FINAL_POOL[c]) if (!K.AREAS.some(a => a.k.includes(k))) bad('final kind with no topic: ' + k);
+    for (const a of K.AREAS) { const g = a.go[c]; if (g && g[0] === 'learn' && !K.LEVELS[c].learn.some(l => l.id === g[1])) bad('review link to a missing lesson: ' + c + ' ' + g[1]); if (g && g[0] === 'er' && !K.erLevels(c).some(l => l.id === g[1])) bad('review link to a missing case'); }
+    for (let i = 0; i < 300; i++) for (const k of K.FINAL_POOL[c]) { const q0 = K.cardFor(k, c, { exact: 1 }), q = q0.type === 'mc' ? K.finalCard(k, c) : K.toMC(q0); if (q.options.length !== 4 || new Set(q.options).size !== 4 || !q.options.includes(q.answer)) { bad(`toMC ${c} ${k}: ${q.options}`); continue; }
+      if (q0.type === 'num') { if (q.answer !== K.numTxt(q0.num, q0)) bad('toMC answer text'); for (const o of q.options) if (o !== q.answer && !q.whyNot[o]) bad('toMC choice with no reason'); } } } }
+
 console.log('6–7. Levels');
 const ids = new Set();
 for (const c of ['3A', '1B']) for (const g of ['learn', 'siege']) for (const l of K.LEVELS[c][g]) {
@@ -338,6 +365,7 @@ for (const c of ['3A', '1B']) for (const g of ['learn', 'siege']) for (const l o
   rows.push(`  ${c} ${(g + ' ' + l.id).padEnd(16)} wins ${String(wins).padStart(2)}/20  ★★★ ${String(three).padStart(2)}  leaks/run ${(leaks / 20).toFixed(1).padStart(4)}  weak bot ${String(weakW).padStart(2)}/20  room ${l._room || ''}`);
   if (wins < 16) bad(`${c} ${l.id}: the bot won only ${wins}/20`);
 }
+for (const c of ['3A', '1B']) for (const l of K.erLevels(c)) { let wins = 0; for (let s = 1; s <= 20; s++) if (bot(l, s).state === 'win') wins++; rows.push(`  ${c} er    ${l.id.padEnd(16)} wins ${String(wins).padStart(2)}/20`); if (wins < 16) bad(`${c} ${l.id}: the bot won only ${wins}/20`); }
 console.log(rows.join('\n'));
 console.log(fails ? `\n${fails} problem(s)` : '\nAll checks passed.');
 process.exit(fails ? 1 : 0);

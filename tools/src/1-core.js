@@ -291,15 +291,21 @@ function cardBench(c){const p=PAIR[pick(BENCH.filter(id=>c==='1B'||PAIR[id].lvl=
    The titrant is concentrated, so the volume stays 100.0 mL. N = units (0.1 mmol) of the unknown (dip: per proton). */
 const TITR_ACIDS=['acetic','formic','hf','nitrous'],TITR_BASES=['ammonium','methyl','hypo'],SQUIRT=4;
 const H3PO4_KA=[7.5e-3,6.2e-8,4.2e-13];   /* OpenStax App. H */
-function titrSetup(seed,kind){const r=mulberry(seed||1);kind=kind||'wa';if(kind==='dip')return {kind,pid:'phos',N:[16,24][Math.floor(r()*2)]};
+const H2CO3_KA=[4.3e-7,4.7e-11];           /* OpenStax App. H */
+const GLY_KA=[10**-2.34,10**-9.60];         /* glycine: pKa₁ 2.34 (–COOH), pKa₂ 9.60 (–NH₃⁺), the usual textbook values */
+/* v2.2 two-jump runs: dip = H₃PO₄ + NaOH; carb = Na₂CO₃ (washing soda) + HCl, the pH falls (phenolphthalein, then methyl orange);
+   gly = glycine hydrochloride (H₃N⁺CH₂COOH) + NaOH: the first equivalence point is the isoelectric point. oh = units of NaOH (or Na⁺ of the salt) net of HCl. */
+const POLY={dip:{ks:H3PO4_KA,pid:'phos',tn:'NaOH'},carb:{ks:H2CO3_KA,pid:'bicarb',tn:'HCl',down:true},gly:{ks:GLY_KA,pid:'phos',tn:'NaOH'}};
+const titrDown=k=>k==='wb'||k==='carb';
+function titrSetup(seed,kind){const r=mulberry(seed||1);kind=kind||'wa';if(POLY[kind])return {kind,pid:POLY[kind].pid,N:[16,24][Math.floor(r()*2)]};
  const ids=kind==='wb'?TITR_BASES:TITR_ACIDS,pid=ids[Math.floor(r()*ids.length)],N=[32,40,48,56][Math.floor(r()*4)];return {kind,pid,N}}
-function titrMax(T){return T.kind==='dip'?2*T.N+3*SQUIRT:2*T.N}
-function titrBeaker(T){const u=1e-4,V=0.1;if(T.kind==='dip')return {type:'dip',pair:'phos',n:T.N,oh:0,ha:2*T.N,a:0,xs:0,u,V};
+function titrMax(T){return POLY[T.kind]?2*T.N+3*SQUIRT:2*T.N}
+function titrBeaker(T){const u=1e-4,V=0.1,P=POLY[T.kind];if(P){const oh=P.down?2*T.N:0;return {type:'dip',ks:P.ks,pair:P.pid,n:T.N,oh,ha:2*T.N-oh,a:oh,xs:0,u,V}}
  return T.kind==='wb'?{type:'hh',pair:T.pid,ha:0,a:T.N,xs:0,u,V}:{type:'hh',pair:T.pid,ha:T.N,a:0,xs:0,u,V}}
 /* charge balance for a polyprotic acid with Na⁺ from NaOH: h + Na = Kw/h + C·Σ i·αᵢ */
 function polyH(C,Na,Ks){const f=h=>{let t=1,D=1,num=0;for(let i=0;i<Ks.length;i++){t*=Ks[i]/h;D+=t;num+=(i+1)*t}return h+Na-KW/h-C*num/D};
  let lo=-15.5,hi=1.5;for(let i=0;i<80;i++){const m=(lo+hi)/2;if(f(10**m)>0)hi=m;else lo=m}return 10**((lo+hi)/2)}
-function dipPH(B){return -Math.log10(polyH(B.n*B.u/B.V,Math.max(0,B.oh)*B.u/B.V,H3PO4_KA))}
+function dipPH(B){return -Math.log10(polyH(B.n*B.u/B.V,B.oh*B.u/B.V,B.ks||H3PO4_KA))}
 const cTxt=v=>{if(v>=1e-3&&v<1e5)return v.toPrecision(3);const e=Math.floor(Math.log10(v)+1e-9),m=v/10**e;return m.toFixed(2)+' × 10'+supN(e)};
 const kTxt=K=>{const e=Math.floor(Math.log10(K)+1e-9),m=K/10**e;return m.toFixed(1)+' × 10'+supN(e)};
 
@@ -358,6 +364,8 @@ const MISCON=[
  {id:'dir',re:/wrong direction|goes <b>(down|up)/i,t:'Acid lowers pH, base raises it',l:'Add H₃O⁺ (acid) → pH goes <b>down</b>. Add OH⁻ (base) → pH goes <b>up</b>. A buffer only makes the move smaller; it never reverses it.'},
  {id:'half',re:/half-way/i,t:'Half-way vs. equivalence',l:'<b>Half-way</b>: half the HA is used, [A⁻] = [HA], pH = pKa (flat part of the curve). <b>Equivalence</b>: all of it is used, the pH jumps (steep part). Equivalence uses twice the titrant of half-way.'},
  {id:'seven',re:/gives 7|always 7|= 7 at equivalence/i,t:'Equivalence is not always pH 7',l:'Strong acid + strong base → pH 7.00. Weak acid + NaOH → A⁻ is left, a weak base → pH <b>above</b> 7. Weak base + HCl → BH⁺ is left → pH <b>below</b> 7.'},
+ {id:'abg0301',re:/0\.0301|PaCO₂ itself/,t:'Turn PaCO₂ into [H₂CO₃] first',l:'PaCO₂ is a pressure (mmHg). Multiply it by <b>0.0301</b> to get dissolved CO₂ ([H₂CO₃]) in mmol/L. Then pH = 6.10 + log([HCO₃⁻] / [H₂CO₃]). Normal blood: 24 / (0.0301 × 40) = 20, so pH 7.40.'},
+ {id:'abgtype',re:/the cause is (respiratory|metabolic)/,t:'Which value moved with the pH?',l:'CO₂ is an acid: <b>high PaCO₂ → acidosis</b>, low → alkalosis (respiratory). HCO₃⁻ is a base: <b>low HCO₃⁻ → acidosis</b>, high → alkalosis (metabolic). The value that moved the same way as the pH is the cause; the other one is the body compensating.'},
  {id:'dil',re:/dilut|toward 7|Water does not neutralize|after the rain|the volume/i,t:'Water changes concentration, not mol',l:'Dilution lowers [HA] and [A⁻] by the same factor, so a buffer’s <b>ratio</b> and pH stay put. A strong acid alone gets less acidic: its pH moves toward 7.'},
  {id:'range',re:/changes between pH|stays (red|yellow|blue|pink|colorless)/i,t:'An indicator’s range',l:'Each indicator flips color over about 1.5 to 2 pH units. Pick one whose range <b>includes</b> the pH you care about (the band, or the equivalence point). Outside its range it shows one flat color.'},
  {id:'pka',re:/within 1|pKa (is )?(far|too)|ratio.*far from 1|units from pH|works best within/i,t:'Pick a pKa near the target',l:'A buffer works best within <b>±1</b> of its pKa, where [A⁻]/[HA] is between 0.1 and 10. Pick the pair whose pKa is closest to the pH you need.'}];
@@ -385,7 +393,7 @@ const RECENT={};function cardFor(kind,course,ctx){ctx=ctx||{};if(ctx.pair||ctx.e
 function cardFor1(kind,course,ctx){
  if(kind==='acid')return cardAcid(course,ctx.pair);if(kind==='base')return cardBase(course,ctx.pair);if(kind==='pair')return cardPair(course,ctx.pair);
  if(kind==='sa'||kind==='sb')return cardStrong(kind);if(kind==='neut')return cardNeut();
- if(kind==='dil')return cardDil(course);if(kind==='ice')return cardICE(course);if(kind==='eqpt')return cardEqPt(course);if(kind==='ind')return cardInd(ctx.target!=null&&ctx.target>=3.3&&ctx.target<=10.4?ctx.target:null)||cardInd();if(kind==='bench')return cardBench(course);
+ if(kind==='dil')return cardDil(course);if(kind==='abg')return cardABG(course,ctx.er);if(kind==='ice')return cardICE(course);if(kind==='eqpt')return cardEqPt(course);if(kind==='ind')return cardInd(ctx.target!=null&&ctx.target>=3.3&&ctx.target<=10.4?ctx.target:null)||cardInd();if(kind==='bench')return cardBench(course);
  /* Lab checks between waves now and then ask a bench, indicator or dilution question (v2.0) */
  if((kind==='ph'||kind==='hh')&&!ctx.exact){const r=RNG();if(r<.1)return cardBench(course);if(r<.16)return cardDil(course);if(r<.21)return cardInd()}
  if(kind==='ph')return ctx.live&&RNG()<.4?cardPH('live',ctx.live):!ctx.exact&&RNG()<.15?cardNeut():cardPH();
@@ -393,6 +401,95 @@ function cardFor1(kind,course,ctx){
  if(kind==='hh'){const b=ctx.beaker;const r=ctx.exact?.9:RNG();if(b&&b.pair&&r<.5&&b.ha*b.u>1e-4&&b.a*b.u>1e-4){const q=cardHH(PAIR[b.pair],b.ha*b.u*1000,b.a*b.u*1000);if(q)return q}if(r<.65)return cardRatio();if(r<.8)return cardCap();return cardHH()}
  if(kind==='pka')return cardPKa(ctx.target);if(kind==='ratio')return cardRatio(ctx.pair,ctx.target);if(kind==='cap')return cardCap();
  return cardAcid(course)}
+
+/* 🩺 ER Cases (v2.2): arterial blood gases. Normal: pH 7.35–7.45, PaCO₂ 35–45 mmHg, HCO₃⁻ 22–26 mmol/L.
+   Blood Henderson–Hasselbalch (37 °C): pH = 6.10 + log([HCO₃⁻] / (0.0301 × PaCO₂)). 0.0301 mmol/L per mmHg turns PaCO₂ into dissolved CO₂ ([H₂CO₃]).
+   dx: ra/ma = respiratory/metabolic acidosis, rl/ml = alkalosis. The other value sits where the body's compensation puts it. shift: which way CO₂ + H₂O ⇌ H₂CO₃ ⇌ H⁺ + HCO₃⁻ moves. */
+const ABG_DX={ra:'Respiratory acidosis',ma:'Metabolic acidosis',rl:'Respiratory alkalosis',ml:'Metabolic alkalosis'};
+const ABG_NORM='Normal: pH 7.35–7.45 · PaCO₂ 35–45 mmHg · HCO₃⁻ 22–26 mmol/L';
+const ABG_CASES=[
+ {id:'copd',t:'Short of breath (COPD)',dx:'ra',co2:[56,72],hco3:[25,30],who:'A 68-year-old with COPD (a long-term lung disease) is breathing slowly and shallowly.',cause:'The lungs can’t blow off CO₂, so it builds up.',stress:'CO₂ builds up in the blood',shift:'R',shiftWhy:'More CO₂ (a reactant) pushes the equilibrium <b>right</b>: more H₂CO₃, then more H⁺ and HCO₃⁻. More H⁺ means a lower pH.'},
+ {id:'opioid',t:'Hard to wake (opioid overdose)',dx:'ra',co2:[60,75],hco3:[23,26],who:'A 24-year-old is hard to wake after taking too many opioid pills and takes only 6 breaths a minute.',cause:'Slow breathing keeps CO₂ in.',stress:'slow breathing keeps CO₂ in the blood',shift:'R',shiftWhy:'Extra CO₂ (a reactant) pushes the equilibrium <b>right</b>, making more H₂CO₃ and H⁺: the pH falls.'},
+ {id:'panic',t:'Tingling fingers (panic attack)',dx:'rl',co2:[24,31],hco3:[21,24],who:'A 19-year-old is breathing fast during a panic attack and says their fingers tingle.',cause:'Fast breathing blows off too much CO₂.',stress:'fast breathing blows off CO₂',shift:'L',shiftWhy:'Removing CO₂ (a reactant) pulls the equilibrium <b>left</b>: H⁺ and HCO₃⁻ combine to replace it, so [H⁺] falls and the pH rises.'},
+ {id:'altitude',t:'Mountain trip (high altitude)',dx:'rl',co2:[25,31],hco3:[19,23],who:'A hiker at 12,000 feet breathes fast because the thin air has less O₂.',cause:'Breathing fast for O₂ also blows off CO₂.',stress:'fast breathing blows off CO₂',shift:'L',shiftWhy:'Losing CO₂ pulls the equilibrium <b>left</b>: H⁺ + HCO₃⁻ → H₂CO₃ → CO₂ + H₂O. Less H⁺ means a higher pH.'},
+ {id:'dka',t:'Fruity breath (diabetic ketoacidosis)',dx:'ma',co2:[20,32],hco3:[8,15],who:'A 16-year-old with type 1 diabetes missed insulin doses. Their breath smells fruity, and they breathe deep and fast.',cause:'Without insulin, the body makes ketoacids that add H⁺.',stress:'ketoacids add H⁺ to the blood',shift:'L',shiftWhy:'Added H⁺ (a product) pushes the equilibrium <b>left</b>: HCO₃⁻ grabs the H⁺ (that is the buffer working) and the CO₂ is breathed out. The HCO₃⁻ gets used up, which is why it is low.'},
+ {id:'diarrhea',t:'Three days of diarrhea',dx:'ma',co2:[28,36],hco3:[12,18],who:'A 40-year-old has had severe diarrhea for three days. Diarrhea fluid carries away HCO₃⁻.',cause:'HCO₃⁻ is lost from the gut.',stress:'HCO₃⁻ is lost in the diarrhea',shift:'R',shiftWhy:'Removing HCO₃⁻ (a product) pulls the equilibrium <b>right</b> to replace it, making more H⁺ too: the pH falls.'},
+ {id:'vomit',t:'Can’t stop vomiting',dx:'ml',co2:[42,52],hco3:[32,42],who:'A 30-year-old has been vomiting for two days. Stomach fluid is HCl.',cause:'Losing stomach acid (HCl) takes H⁺ out of the body.',stress:'H⁺ is lost as stomach acid (HCl)',shift:'R',shiftWhy:'Removing H⁺ (a product) pulls the equilibrium <b>right</b>: more H₂CO₃ breaks apart into H⁺ and HCO₃⁻. HCO₃⁻ builds up, which is why it is high.'},
+ {id:'antacid',t:'Too many antacids',dx:'ml',co2:[42,50],hco3:[31,40],who:'A 55-year-old took handfuls of baking-soda antacid (NaHCO₃) for heartburn all week.',cause:'Extra HCO₃⁻ (a base) was swallowed.',stress:'extra HCO₃⁻ comes in from the antacid',shift:'L',shiftWhy:'Added HCO₃⁻ (a product) pushes the equilibrium <b>left</b>: it grabs H⁺, so [H⁺] falls and the pH rises.'}];
+const ABG={};ABG_CASES.forEach(C=>ABG[C.id]=C);
+function abgPH(co2,hco3){return 6.10+Math.log10(hco3/(0.0301*co2))}
+/* one patient's numbers: whole mmHg and mmol/L, and a pH clearly outside 7.35–7.45 the right way */
+function abgMake(id,r){r=r||RNG;const C=ABG[id]||ABG_CASES[Math.floor(r()*ABG_CASES.length)],acid=C.dx[1]==='a';
+ for(let t=0;t<400;t++){const co2=C.co2[0]+Math.floor(r()*(C.co2[1]-C.co2[0]+1)),hco3=C.hco3[0]+Math.floor(r()*(C.hco3[1]-C.hco3[0]+1)),ph=r2(abgPH(co2,hco3));if(acid?ph<=7.32:ph>=7.48)return {C,co2,hco3,ph}}return null}
+const abgVals=(A,ph)=>`PaCO₂ <b>${A.co2} mmHg</b> · HCO₃⁻ <b>${A.hco3} mmol/L</b>${ph?` · pH <b>${A.ph.toFixed(2)}</b>`:''}`;
+function cardABGpH(A){const h2=0.0301*A.co2,R=A.hco3/h2,no=r2(6.10+Math.log10(A.hco3/A.co2));
+ return {kind:'abg',type:'num',topic:'Blood gas: pH from Henderson–Hasselbalch',prompt:`🩺 ${A.C.who} Blood gas: ${abgVals(A)}. What is the blood’s <b>pH</b>? Use pH = 6.10 + log([HCO₃⁻] / (0.0301 × PaCO₂)).`,num:A.ph,dp:2,tol:0.015,abgNo:no,
+  hint:'First turn PaCO₂ into dissolved CO₂: [H₂CO₃] = 0.0301 × PaCO₂ (in mmol/L). Then pH = 6.10 + log([HCO₃⁻] / [H₂CO₃]).',
+  why:`[H₂CO₃] = 0.0301 × ${A.co2} = ${h2.toFixed(3)} mmol/L<br>[HCO₃⁻] / [H₂CO₃] = ${A.hco3} / ${h2.toFixed(3)} = ${R.toPrecision(3)}<br>pH = 6.10 + log(${R.toPrecision(3)}) = <b>${A.ph.toFixed(2)}</b>. Healthy blood has a ratio near 20, which gives 7.40.`,method:'acid.buffer',video:'bufBlood'}}
+function cardABGacid(A){const acid=A.C.dx[1]==='a',p=A.ph.toFixed(2);
+ return mc({kind:'abg',topic:'Blood gas: acidosis or alkalosis',prompt:`🩺 ${A.C.who} The blood pH is <b>${p}</b>. Is this acidosis or alkalosis? (Normal blood: 7.35–7.45)`,answer:acid?'Acidosis':'Alkalosis',
+  wrong:[[acid?'Alkalosis':'Acidosis',acid?`Alkalosis means a pH above 7.45. ${p} is below 7.35: too acidic.`:`Acidosis means a pH below 7.35. ${p} is above 7.45: too basic.`],['Normal',`Normal blood is 7.35–7.45. ${p} is ${acid?'below':'above'} that range.`],['Can’t tell without PaCO₂ and HCO₃⁻','The pH alone tells acidosis or alkalosis. PaCO₂ and HCO₃⁻ tell you the <b>cause</b>, the next step.']],
+  hint:'Below 7.35 is acidosis (too much H⁺). Above 7.45 is alkalosis (too little H⁺).',why:`pH ${p} is ${acid?'below 7.35: <b>acidosis</b>, too much H⁺.':'above 7.45: <b>alkalosis</b>, too little H⁺.'}`,method:'acid.pH',video:'bufBlood'})}
+function cardABGtype(A){const dx=A.C.dx,acid=dx[1]==='a',resp=dx[0]==='r',lo=acid?'acidosis':'alkalosis';
+ const why=o=>{if(o[1]!==dx[1])return `The pH is ${A.ph.toFixed(2)}: that is ${lo}, not ${acid?'alkalosis':'acidosis'}.`;
+  return o[0]==='r'?`For respiratory ${lo}, PaCO₂ would be ${acid?'above 45':'below 35'} (CO₂ is an acid). Here it is ${A.co2} mmHg${(acid?A.co2<35:A.co2>45)?', which points the other way: that is the lungs compensating':''}. HCO₃⁻ ${A.hco3} is ${acid?'below 22':'above 26'}, the same way as the pH: the cause is metabolic.`
+   :`For metabolic ${lo}, HCO₃⁻ would be ${acid?'below 22':'above 26'} (HCO₃⁻ is a base). Here it is ${A.hco3} mmol/L${(acid?A.hco3>26:A.hco3<22)?', which points the other way: that is the kidneys compensating':''}. PaCO₂ ${A.co2} is ${acid?'above 45':'below 35'}, the same way as the pH: the cause is respiratory.`};
+ return mc({kind:'abg',topic:'Blood gas: name the disorder',prompt:`🩺 ${A.C.who} Blood gas: ${abgVals(A,1)}. Which disorder is it?<br><small>${ABG_NORM}</small>`,answer:ABG_DX[dx],wrong:Object.keys(ABG_DX).filter(k=>k!==dx).map(k=>[ABG_DX[k],why(k)]),
+  hint:'First the pH: acidosis or alkalosis? Then find the value that moved the same way. High PaCO₂ or low HCO₃⁻ makes acid; low PaCO₂ or high HCO₃⁻ makes base.',
+  why:`pH ${A.ph.toFixed(2)}: ${lo}. ${resp?`PaCO₂ ${A.co2} mmHg is ${acid?'high':'low'}, the same way as the pH`:`HCO₃⁻ ${A.hco3} mmol/L is ${acid?'low':'high'}, the same way as the pH`}: <b>${ABG_DX[dx]}</b>. ${A.C.cause}`,method:'acid.buffer',video:'bufBlood'})}
+function cardABGshift(A){const C=A.C,R='To the right, toward H⁺ + HCO₃⁻',L='To the left, toward CO₂ + H₂O',ans=C.shift==='R'?R:L;
+ return mc({kind:'abg',topic:'Blood gas: Le Chatelier',prompt:`🩺 CO₂ + H₂O ⇌ H₂CO₃ ⇌ H⁺ + HCO₃⁻. In this patient, ${C.stress}. Which way does the equilibrium shift?`,answer:ans,
+  wrong:[[ans===R?L:R,`Le Chatelier: an equilibrium shifts to use up what was added, or to replace what was removed. Here ${C.stress}.`],['It does not shift','Any change in a reactant or a product shifts the equilibrium (Le Chatelier).'],['K changes instead of the position','Only a temperature change changes K. Adding or removing a substance shifts the position of the equilibrium; K stays the same.']],
+  hint:'Added to one side? It shifts away from that side. Removed from one side? It shifts toward that side.',why:C.shiftWhy,method:'eq.shift',video:'bufBlood'})}
+function cardABGcomp(A){const dx=A.C.dx,acid=dx[1]==='a',O=['The lungs breathe faster, blowing off CO₂','The lungs breathe slower, keeping CO₂','The kidneys keep HCO₃⁻ and get rid of H⁺','The kidneys get rid of HCO₃⁻'],ai={ma:0,ml:1,ra:2,rl:3}[dx];
+ const W={ma:'Breathing faster blows off CO₂, so there is less H₂CO₃ and less H⁺: the pH comes back up toward 7.35. The deep, fast breathing in DKA is this.',ml:'Breathing slower keeps CO₂ in, which makes more H₂CO₃ and H⁺: the pH comes back down toward 7.45.',
+  ra:'The kidneys hold on to HCO₃⁻ (and get rid of H⁺), raising [HCO₃⁻] / [H₂CO₃]: the pH comes back up. It takes days, which is why someone with long-term COPD has a high HCO₃⁻.',rl:'The kidneys get rid of HCO₃⁻, lowering [HCO₃⁻] / [H₂CO₃]: the pH comes back down.'}[dx];
+ const why=i=>{const lungs=i<2,resp=dx[0]==='r',up=i===0||i===2;if(lungs&&resp)return 'The problem is the breathing itself (respiratory), so the lungs can’t fix it. The kidneys compensate, over days.';
+  if(!lungs&&!resp)return 'The kidneys help too, but they take days. The lungs answer in minutes, so breathing is the first fix for a metabolic problem.';return `That would push the pH further ${up?'up':'down'}: the wrong way for ${acid?'acidosis':'alkalosis'}.`};
+ return mc({kind:'abg',topic:'Blood gas: how the body compensates',prompt:`🩺 ${ABG_DX[dx]} (${A.C.cause.replace(/\.$/,'')}). How does the body try to bring the pH back?`,answer:O[ai],wrong:O.map((o,i)=>[o,why(i)]).filter((_,i)=>i!==ai),
+  hint:'A breathing problem is fixed by the kidneys (HCO₃⁻). A metabolic problem is fixed by the lungs (CO₂). Then pick the direction that moves the pH back toward 7.40.',why:W,method:'acid.buffer',video:'bufBlood'})}
+/* the cards of one case, in order (ER Cases), or one card for the mixed pools */
+function abgSteps(c,A){return c==='1B'?[cardABGpH(A),cardABGtype(A),cardABGshift(A),cardABGcomp(A)]:[cardABGacid(A),cardABGtype(A),cardABGshift(A),cardABGcomp(A)]}
+function cardABG(c,id){const A=abgMake(id),k=rnd(0,3);return k===0?(c==='1B'?cardABGpH(A):cardABGacid(A)):k===1?cardABGtype(A):k===2?cardABGshift(A):cardABGcomp(A)}
+
+/* 📋 assignable sets (v2.2): ?set=<id> gives everyone the same 10 cards (the set id seeds them). Scores reach the class report as "Set: …". */
+const SETS={
+ 'pairs-3a':{t:'Weak acids, bases and buffer pairs',c:'3A',k:['acid','base','pair','sa','acid','base','pair','sb','pair','neut']},
+ 'ph-3a':{t:'pH math',c:'3A',k:['ph','ph','ph','neut','ph','ph','dil','ph','ph','ph']},
+ 'buffers-3a':{t:'Buffers in the lab: dilution, indicators, making one',c:'3A',k:['pair','dil','ind','bench','dil','pair','ind','bench','dil','pair']},
+ 'hh-1b':{t:'Henderson–Hasselbalch',c:'1B',k:['pka','ratio','hh','hh','ratio','hh','pka','hh','cap','hh']},
+ 'cap-1b':{t:'Buffer capacity and making a buffer',c:'1B',k:['cap','bench','cap','dil','bench','cap','hh','bench','cap','dil']},
+ 'titration-1b':{t:'Titrations: ICE, equivalence, indicators',c:'1B',k:['ice','eqpt','ind','ice','eqpt','ind','ice','eqpt','ind','eqpt']},
+ 'blood':{t:'Blood gases',c:null,k:['abg','abg','abg','abg','abg','abg','abg','abg','abg','abg']}};
+function setSeed(s){let h=2166136261;for(const ch of s)h=Math.imul(h^ch.charCodeAt(0),16777619);return (h>>>0)%1e6+1}
+function setCards(id,course){const D=SETS[id];if(!D)return null;const keep=RNG;RNG=mulberry(setSeed(id+'|'+course));try{return D.k.map(k=>cardFor1(k,course,{exact:1}))}finally{RNG=keep}}
+
+/* 🎓 Final Exam (v2.2): 15 timed questions, ACS style (four choices). Typed cards turn into choices whose wrong answers are the usual slips. */
+const FINAL_POOL={'3A':['acid','base','pair','sa','sb','neut','ph','ph','ph','dil','ind','bench','abg','pair','base'],'1B':['pka','ratio','hh','hh','cap','pair','ice','ice','eqpt','eqpt','ind','bench','dil','abg','hh']},FINAL_SEC=90;
+const AREAS=[{t:'Acids, bases and buffer pairs',k:['acid','base','pair','sa','sb'],go:{'3A':['learn','l-pair'],'1B':['learn','b-pka']}},{t:'pH math',k:['ph','neut'],go:{'3A':['learn','l-lab'],'1B':['learn','b-ratio']}},
+ {t:'Henderson–Hasselbalch',k:['hh','hhAdd','ratio','pka'],go:{'3A':['learn','l-pair'],'1B':['learn','b-ratio']}},{t:'Buffer capacity and dilution',k:['cap','dil'],go:{'3A':['learn','l-cap'],'1B':['learn','b-cap']}},
+ {t:'Equilibrium pH, titrations and indicators',k:['ice','eqpt','ind','titr'],go:{'3A':['lab'],'1B':['learn','b-titr']}},{t:'Making a buffer',k:['bench'],go:{'3A':['lab'],'1B':['learn','b-spec']}},
+ {t:'Blood gases',k:['abg'],go:{'3A':['er','er-copd'],'1B':['er','er-copd']}}];
+const areaOf=k=>AREAS.find(a=>a.k.includes(k==='hhAdd'?'hh':k))||AREAS[0];
+function numTxt(v,q){let s;if(q.dp!=null)s=v.toFixed(q.dp);else{const sf=q.sf||3,a=Math.abs(v);if(v!==0&&(a<1e-3||a>=1000)){const e=Math.floor(Math.log10(a)+1e-9);s=(v/10**e).toFixed(sf-1)+' × 10'+supN(e)}else s=v.toPrecision(sf)}return s+(q.unit?' '+q.unit:'')}
+/* one Final Exam card: four choices (a few cards have three: draw again) */
+function finalCard(k,c){let q;for(let t=0;t<12;t++){q=toMC(cardFor(k,c,{exact:1}));if(q.options.length>=4)break}return q}
+function toMC(q){if(!q||q.type==='mc')return q;const v=q.num,ans=numTxt(v,q),c=[],pHish=q.dp!=null&&/pH|pKa|pKb/.test(q.topic+q.prompt);
+ const add=(x,r)=>{if(x==null||!Number.isFinite(x)||(pHish&&(x<0||x>14))||(q.dp==null&&x<=0))return;c.push([numTxt(x,q),r])};
+ if(q.poh!=null)add(q.poh,'That’s the pOH. Then pH = 14.00 − pOH.');
+ if(q.strongPH!=null)add(q.strongPH,'That treats it as a strong acid or base that ionizes 100%. Only a small part ionizes: use K and an ICE table.');
+ if(q.halfPH!=null)add(q.halfPH,'That’s the pH at half-way, where pH = pKa. At equivalence all of it has reacted.');
+ if(q.seven)add(7,'Only a strong acid + strong base gives 7 at equivalence. Here the conjugate is left, and it is not neutral.');
+ if(q.alsoPKa!=null)add(q.alsoPKa,'That’s the pKa of BH⁺. pKb = 14.00 − pKa.');
+ if(q.abgNo!=null)add(q.abgNo,'That uses PaCO₂ itself. First multiply it by 0.0301 to get [H₂CO₃] in mmol/L.');
+ if(q.kind==='ratio'&&v)add(1/v,'That’s [acid]/[base], upside down. The log term is [base]/[acid].');
+ if((q.kind==='hh'||q.kind==='hhAdd')&&q.pair&&PAIR[q.pair])add(2*pKa2(PAIR[q.pair])-v,'The log term is upside down: use log(base / acid).');
+ if(q.kind==='hhAdd'&&q.pair&&q.a!=null&&q.b!=null)add(HH(pKa2(PAIR[q.pair]),q.b,q.a),'That’s the pH before the leak. Do the reaction first, then Henderson–Hasselbalch.');
+ if(q.kind==='ph'&&q.dp!=null)add(14-v,'That mixes up pH and pOH: pH + pOH = 14.00.');
+ if(q.dp!=null){for(const d of [1,-1,0.30,-0.30])add(v+d,Math.abs(d)===1?'Off by a whole pH unit: that is a factor of 10 in concentration. Check the exponent.':'Off by 0.30: that is a factor of 2. Check the mmol or the ratio.')}
+ else for(const f of [10,0.1,2,0.5])add(v*f,f===10||f===0.1?'Off by a factor of 10: check the exponent.':'Off by a factor of 2: check the mole ratio or the volume.');
+ const seen=new Set([ans]),wrong=[];for(const [x,r] of c){if(wrong.length>=3)break;if(seen.has(x))continue;seen.add(x);wrong.push([x,r])}
+ return Object.assign(mc({kind:q.kind,topic:q.topic,prompt:q.prompt,answer:ans,wrong,hint:q.hint,why:q.why,method:q.method,video:q.video}),{pair:q.pair,fromNum:true})}
 
 /* ---------------- the board: glass tubing from the top-left down to the beaker ---------------- */
 const BW=360,BH=560;
@@ -447,6 +544,8 @@ const LEVELS={
    {id:'b-titr',t:'Titration Run: find the pKa',titr:'wa',waves:['O'+SQUIRT],builds:0,perWave:0,kinds:[],speed:140,gap:.08,star3:99,beaker:{type:'hh',pair:'acetic',ha:40,a:0,u:1e-4,V:0.1},band:[1,13],intro:'The beaker holds an <b>unknown weak acid</b>. Tap 💧 to add NaOH, 0.40 mmol at a time, and watch the pH curve. Near the <b>equivalence point</b> the pH jumps. Half-way there, half the HA has turned into A⁻, so [A⁻] = [HA] and <b>pH = pKa</b>. Find the pKa, then name the acid.',method:'acid.buffer',video:'buffer'},
    {id:'b-titr2',t:'Titration Run: a weak base',titr:'wb',waves:['H'+SQUIRT],builds:0,perWave:0,kinds:[],speed:140,gap:.08,star3:99,beaker:{type:'hh',pair:'ammonium',ha:0,a:40,u:1e-4,V:0.1},band:[1,13],intro:'Now the beaker holds an <b>unknown weak base</b>, and you add <b>HCl</b>. The pH starts high and <b>falls</b>. Half-way to equivalence, [B] = [BH⁺], so the pH there is the <b>pKa of BH⁺</b>, and pKb = 14.00 − pKa. Find the pKb, then name the base.',method:'acid.titration',video:'buffer'},
    {id:'b-titr3',t:'Titration Run: two jumps (H₃PO₄)',titr:'dip',waves:['O'+SQUIRT],builds:0,perWave:0,kinds:[],speed:140,gap:.08,star3:99,beaker:{type:'hh',pair:'phos',ha:40,a:0,u:1e-4,V:0.1},band:[1,13],intro:'Phosphoric acid, H₃PO₄, gives up its H⁺ <b>one at a time</b>, so its curve has <b>two jumps</b>. Each jump uses the same mmol of NaOH. Between them, half the H₂PO₄⁻ has turned into HPO₄²⁻, so pH = <b>pKa₂</b>: the phosphate buffer inside your cells.',method:'acid.titration',video:'buffer'},
+   {id:'b-titr4',t:'Titration Run: washing soda (Na₂CO₃)',titr:'carb',waves:['H'+SQUIRT],builds:0,perWave:0,kinds:[],speed:140,gap:.08,star3:99,beaker:{type:'hh',pair:'bicarb',ha:0,a:40,u:1e-4,V:0.1},band:[1,13],intro:'Washing soda, <b>Na₂CO₃</b>, is a base that can take <b>two</b> H⁺: CO₃²⁻ → HCO₃⁻ → H₂CO₃. Add <b>HCl</b> and the pH falls through <b>two jumps</b>. Labs find them with two indicators: phenolphthalein for the first, methyl orange for the second. Half-way to each jump, pH = the pKa of that step.',method:'acid.titration',video:'buffer'},
+   {id:'b-titr5',t:'Titration Run: glycine (an amino acid)',titr:'gly',waves:['O'+SQUIRT],builds:0,perWave:0,kinds:[],speed:140,gap:.08,star3:99,beaker:{type:'hh',pair:'phos',ha:40,a:0,u:1e-4,V:0.1},band:[1,13],intro:'<b>Glycine</b>, the smallest amino acid, has an acid group (–COOH) and a base group (–NH₂). In acid it is H₃N⁺CH₂COOH, with <b>two</b> H⁺ to give. Add NaOH: the first jump is where glycine has <b>no net charge</b>, its <b>isoelectric point</b> (pI). Proteins are made of amino acids like this one.',method:'acid.titration',video:'buffer'},
    {id:'b-spec',t:'Build to spec',spec:true,waves:['H6','O12'],builds:0,perWave:0,kinds:[],star3:99,beaker:{type:'hh',target:4.50},band:.25,intro:'📐 A lab needs a buffer at <b>pH 4.50</b> that can take <b>6 H₃O⁺</b> (0.60 mmol), then <b>12 OH⁻</b> (6 to undo that, and 6 more). You pick the pair, the ratio, and <b>how many mmol</b> to make. No towers: your design holds or it doesn’t. ★ for the leanest build that holds.',method:'acid.buffer',video:'bufCap'},
    {id:'b-predict',t:'Predict, then watch',predict:true,waves:['H6','O9'],builds:0,perWave:0,kinds:[],star3:99,beaker:{type:'hh',target:4.70,total:10},band:.5,intro:'No towers. Before each wave, 🔮 <b>predict</b> the pH with Henderson–Hasselbalch, then watch every drop land. Reaction first (mmol), then the ratio.',video:'bufAdd'},
    {id:'b-cap',t:'Small buffer, small capacity',waves:['H6','H6'],builds:2,perWave:1,kinds:['acid','base','pair'],beaker:{type:'hh',target:9.30,total:3},band:.3,intro:'Same ratio, less buffer: a 3 mmol buffer fails sooner than a 10 mmol one. Capacity depends on the <b>amounts</b>, not just the ratio.',video:'bufCap'},
@@ -471,6 +570,11 @@ const ENDLESS={'3A':{id:'endless',t:'Endless Siege',endless:true,shop:true,boss:
  '1B':{id:'endless',t:'Endless Siege',endless:true,shop:true,boss:8,kinds:['acid','base','pair'],builds:2,perWave:1,card:'mix',beaker:{type:'hh',target:null,total:10},band:.25,blasts:1,blastN:6,refill:true,gap:.8,speed:44,gate:[],star3:0}};
 /* 🧪 Buffer Lab: free play, nothing to win or lose. The page fills the beaker from the student's pair and mmol. */
 const LAB={id:'lab',t:'Buffer Lab',tip:'No towers and no losing here. Pick a pair and how many mmol of each part, then add H₃O⁺, OH⁻ or water with the buttons under the board. Watch the pH, the curve and the indicator. Try plain water next to a buffer.',sandbox:true,noFail:true,kinds:[],waves:[],builds:0,perWave:0,blasts:0,blastN:6,card:'pick',gate:[],star3:0,refill:false,speed:120,gap:.12,beaker:{type:'hh',target:null},band:[0,14]};
+/* 🩺 ER Cases: one level per patient. The cards come first, then the blood must hold 7.35–7.45 while the cause keeps pushing. */
+const ER_BLOOD={type:'hh',pair:'blood',ha:60,a:1200,u:2e-5,V:0.1};
+function erLevels(c){return ABG_CASES.map((C,i)=>{const acid=C.dx[1]==='a',w=i%2?[acid?'H5O1':'O5H1',acid?'H7O2':'O7H2',acid?'H8O2':'O8H2']:[acid?'H6O1':'O6H1',acid?'H8O2':'O8H2'];
+ return {id:'er-'+C.id,t:C.t,er:C.id,course:c,learn:false,waves:w,builds:2,perWave:1,speed:44,gap:.9,blasts:0,blastN:6,card:'pick',gate:[],star3:2,refill:false,kinds:['acid','base','pair'],beaker:ER_BLOOD,band:[7.35,7.45],
+  tip:`🩺 ${C.cause} Hold the blood at 7.35–7.45 while it keeps pushing ${acid?'H₃O⁺':'OH⁻'} in.`}})}
 ENDLESS['3A'].course='3A';ENDLESS['1B'].course='1B';
 /* endless waves lean one way (a balanced wave just flips a buffer back and forth), and grow */
 /* from wave 3 weak acids join; every 5th wave ends with a titration boss */
@@ -513,7 +617,7 @@ function waveNet(s,def){const n=waveCount(s);return n.O+n.B*WEAK+n.X*((def&&def.
 function newGame(def,seed){seed=seed||1;const G={def,seed,t:0,wave:0,nWaves:def.endless||def.titr||def.sandbox?Infinity:def.waves.length,spawn:[],spawnT:0,cr:[],towers:{},builds:def.builds,blasts:def.blasts,
  B:newBeaker(def),net:0,leaks:0,leakH:0,leakO:0,caught:0,score:0,coins:0,waveLeaks:0,state:'prep',uid:0,minPH:99,maxPH:-1,wrong:0,shown:0};if(G.B)G.band=bandOf(def,G.B);return G}
 function setBeaker(G,pid,ratio,total){const b=G.def.beaker;G.B=hhBeaker(pid,ratio,total||b.total);G.B.target=b.target!=null?b.target:G.target;G.band=bandOf(G.def,G.B)}
-function waveText(G,i){return G.def.sandbox?(G.sbWave||'H1'):G.def.titr?(G.def.titr==='wb'?'H':'O')+SQUIRT:G.def.endless?endlessWave(i+1):G.def.waves[i]}
+function waveText(G,i){return G.def.sandbox?(G.sbWave||'H1'):G.def.titr?(titrDown(G.def.titr)?'H':'O')+SQUIRT:G.def.endless?endlessWave(i+1):G.def.waves[i]}
 function startWave(G){const s=waveText(G,G.wave);G.spawn=parseWave(s,G.seed*31+G.wave);G.spawnT=0;G.state='wave';G.waveStr=s;G.speed=G.def.endless?Math.min(62,G.def.speed+G.wave*2):G.def.speed;G.gap=G.def.endless?Math.max(.45,G.def.gap-G.wave*.03):G.def.gap}
 function placeTower(G,pad,kind,pid,big){const cap=CAP[kind]*(big?2:1);G.towers[pad]={kind,pair:pid,cap,ha:kind==='acid'?cap:kind==='pair'?cap/2:0,a:kind==='base'?cap:kind==='pair'?cap/2:0,cd:0,fx:0};return G.towers[pad]}
 function upCost(T){const l=T.lv||0;return l>=SHOP.max?null:SHOP.up[l]}

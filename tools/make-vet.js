@@ -8,7 +8,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const plain=s=>String(s||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim(),cut=(s,n)=>s.length>n?s.slice(0,n-1).replace(/\s\S*$/,'')+'…':s;
 const CARDS=[['acid','Acid tower: weak acids','3A'],['base','Base tower: conjugate bases','3A'],['pair','Buffer tower: conjugate pairs','3A'],['sa','Strong acid blast','3A'],['sb','Strong base blast','3A'],['neut','Neutralization','3A'],
  ['ph','pH math (Lab check)','3A'],['dil','Dilution (Rain check)','3A'],['ind','Choosing an indicator','3A'],['bench','Making a buffer at the bench (grams)','3A'],
- ['pka','Choosing a buffer by pKa','1B'],['ratio','Buffer ratio (Henderson–Hasselbalch)','1B'],['hh','Henderson–Hasselbalch after a leak','1B'],['cap','Buffer capacity','1B'],['ice','Weak acid/base pH (ICE table)','1B'],['eqpt','pH at the equivalence point','1B']];
+ ['pka','Choosing a buffer by pKa','1B'],['ratio','Buffer ratio (Henderson–Hasselbalch)','1B'],['hh','Henderson–Hasselbalch after a leak','1B'],['cap','Buffer capacity','1B'],['ice','Weak acid/base pH (ICE table)','1B'],['eqpt','pH at the equivalence point','1B'],['abg','Blood gases (ER Cases)','1B']];
 let n=0;const row=(href,title,note)=>`<li><label><input type="checkbox" data-k="${++n}"><span><a href="${esc(href)}" target="_blank" rel="noopener">${esc(title)}</a>${note?`<small>${esc(note)}</small>`:''}</span></label></li>`;
 const sec=(h,rows)=>`<section><h2>${h}</h2><ol>${rows.join('')}</ol></section>`;
 const out=[];
@@ -20,7 +20,13 @@ out.push(sec('Modes',[
  row('./?mute=1&course=3A&mode=daily','📅 Daily Siege (CHEM 3A)','Same waves for everyone today; feeds the class board.'),
  row('./?mute=1&course=3A&mode=check','📝 Skill Check (CHEM 3A)','10 cards, one try each; misses come back later.'),
  row('./?mute=1&course=1B&mode=check','📝 Skill Check (CHEM 1B)',''),
- row('./?mute=1&project&mode=daily','📽️ Projector class siege','The class calls A–D. 📋 Class report (top bar) lists what the room missed. Nothing saved.')]));
+ row('./?mute=1&project&mode=daily','📽️ Projector class siege','The class calls A–D. 📋 Class report (top bar) lists what the room missed. Nothing saved.'),
+ row('./?mute=1&course=3A&mode=er','🩺 ER Cases (CHEM 3A)','8 patients: acidosis or alkalosis, which disorder, Le Chatelier shift, compensation; then hold the blood at 7.35–7.45.'),
+ row('./?mute=1&course=1B&mode=er','🩺 ER Cases (CHEM 1B)','Same, but the first card computes the pH: 6.10 + log([HCO₃⁻] / (0.0301 × PaCO₂)).'),
+ row('./?mute=1&course=3A&mode=final','🎓 Final Exam (CHEM 3A)','15 four-choice questions in 22:30, one try; results by topic with 📚 Review links.'),
+ row('./?mute=1&course=1B&mode=final','🎓 Final Exam (CHEM 1B)','Typed cards become four choices; the wrong choices are the usual slips (pOH, upside-down log, half-way pH…).'),
+ row('./?mute=1&course=1B&set=hh-1b','📋 Assigned set link (Henderson–Hasselbalch, CHEM 1B)','Everyone gets the same 10 cards; the score goes to the class report as “Set: …”. All set links: More tips → 📋 Assignable sets.'),
+ row('./?mute=1&course=3A&mode=siege','📋 Curve table · 🪶 Light mode · × 10ⁿ keys','Under the curve: 📋 Table. Under the board: 🪶 Light mode. A typed [H₃O⁺] card shows the × 10ⁿ / − / ⌫ keys.')]));
 for(const c of ['3A','1B'])for(const [g,label] of [['learn','Buffer School'],['siege','Siege Levels']])
  out.push(sec(`CHEM ${c} · ${label}`,K.LEVELS[c][g].map((l,i)=>row(`./?mute=1&course=${c}&mode=${g}&level=${i+1}`,`${i+1}. ${plain(l.t)}`,cut(plain(l.intro||l.tip||(l.waves||[]).join(' · ')),150)))));
 out.push(sec('Card types (one random card each; “Another one” shows a new one)',CARDS.map(([k,t,c])=>row(`./?mute=1&course=${c}&try=${k}`,`${t} (CHEM ${c})`,''))));
