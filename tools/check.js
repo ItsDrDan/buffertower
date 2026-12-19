@@ -21,7 +21,7 @@ return {KW,PAIRS,PAIR,pKa2,SUBST,SUB,STRONG_ANION,BAD_PAIRS,parseSp,isConjPair,c
  cardInd,cardDil,cardDilStrong,cardBench,INDICATORS,molarMass,benchOf,titrSetup,SQUIRT,TITR_ACIDS,TITR_BASES,titrBeaker,titrMax,dipPH,H3PO4_KA,cardICE,cardEqPt,cardIndTitr,specHolds,specMin,SPEC_AMTS,MISCON,misTag,LAB,
  SHOP,buyBuild,upgradeTower,refillPaid,upCost,
  POLY,titrDown,ABG_CASES,ABG_DX,abgMake,abgPH,abgSteps,cardABG,cardABGpH,SETS,setCards,FINAL_POOL,finalCard,AREAS,areaOf,toMC,numTxt,erLevels,WHY,cardWhy,FIELD_CASES,fieldLevels,skTruth,skGrade,newBeaker,REV:null,
- ffHopeless,PAD_LAST,FF_RATE,
+ ffHopeless,PAD_LAST,FF_RATE,cardABGcomp,
  setRng:f=>{RNG=f},mulberry};`)();
 let fails = 0; const bad = m => { fails++; if (fails < 60) console.log('  ✗ ' + m); };
 const near = (a, b, t) => Math.abs(a - b) <= t;
@@ -397,6 +397,23 @@ console.log('6. v2.3.2: auto fast-forward when nothing can catch what is left');
   if (!(K.PAD_LAST.every(x => x > 0 && x < K.PLEN))) bad('every pad reaches the path');
   /* the result never changes once hopeless: play a hopeless wave to the end at FF_RATE */
   { const G = mk('O3W2S2'); let flips = 0; for (let i = 0; i < 4000 && G.state === 'wave'; i++) { if (!K.ffHopeless(G)) flips++; K.step(G, 0.025 * K.FF_RATE); } if (flips) bad('hopeless wave stopped being hopeless ' + flips + ' times'); if (G.state === 'wave') bad('hopeless wave never ended'); } }
+console.log('7. v2.3.3: review fixes (carbonate indicators, ER compensation, pool %, [H₃O⁺] mantissa)');
+{ const strip = h => String(h).replace(/<[^>]+>/g, '');
+  /* the carbonate run keys what the lesson teaches: phenolphthalein, then methyl orange; the "why" never names a NaOH titration on a falling run */
+  for (const eq of [8.30, 8.34, 8.35, 8.40]) { const q = K.cardIndTitr(eq, true, 'first', 'pp'); if (!/phenolphthalein/.test(q.answer)) bad(`carbonate eq ${eq}: keyed ${q.answer}`); if (/NaOH/.test(strip(q.why))) bad(`carbonate eq ${eq}: why names NaOH`); }
+  for (const eq of [3.80, 3.90, 4.00]) { const q = K.cardIndTitr(eq, true, 'second', 'mo'); if (!/methyl orange/.test(q.answer)) bad(`carbonate 2nd eq ${eq}: keyed ${q.answer}`); }
+  for (const eq of [8.7, 9.0]) { if (/HCl/.test(strip(K.cardIndTitr(eq, false).why))) bad(`NaOH run eq ${eq}: why names HCl`); }
+  /* ER compensation: no wrong choice that is also a real compensation without saying the question asks for the fastest; the wrong-way kidney choice gets the wrong-way reason */
+  for (const C of K.ABG_CASES) { const A = K.abgMake(C.id, () => 0.5), q = K.cardABGcomp(A), dx = A.C.dx;
+    if (dx[0] === 'm' && !/first, fastest/.test(q.prompt)) bad(`ER ${C.id}: metabolic card does not ask for the first, fastest response`);
+    const kidWrongWay = dx === 'ma' ? 'The kidneys get rid of HCO₃⁻' : dx === 'ml' ? 'The kidneys keep HCO₃⁻ and get rid of H⁺' : null;
+    if (kidWrongWay && !/wrong way/.test(strip(q.whyNot[kidWrongWay]))) bad(`ER ${C.id}: "${kidWrongWay}" reason: ${strip(q.whyNot[kidWrongWay]).slice(0, 60)}`); }
+  /* pool: the shown arithmetic matches the stored answer */
+  { const F = K.FIELD_CASES.find(f => f.id === 'pool'), q = F.cards('1B').find(x => /how much is HClO/.test(x.topic)); if (Math.abs(q.num - 100 / 2.8) > 0.01 || !/0\.357 → <b>36%/.test(q.why)) bad(`pool %: num ${q.num}, why ${strip(q.why).slice(0, 50)}`); }
+  /* live [H₃O⁺] never prints a 10.0 mantissa */
+  for (const h of [9.951e-8, 9.96e-8, 9.999e-6, 9.97e-4]) { const t = strip(K.cardPH('live', h).prompt); if (/10\.0 ×/.test(t)) bad(`live ${h}: ${t.slice(0, 70)}`); }
+  rows.push('  v2.3.3 review fixes checked');
+}
 console.log(rows.join('\n'));
 console.log(fails ? `\n${fails} problem(s)` : '\nAll checks passed.');
 process.exit(fails ? 1 : 0);

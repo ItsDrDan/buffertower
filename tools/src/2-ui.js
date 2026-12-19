@@ -443,7 +443,9 @@ function buildModes(){const fresh=!J.xp&&!J.correct;$('modes').innerHTML=GROUPS.
  $('modes').querySelectorAll('.mode').forEach(b=>b.onclick=()=>{ppStop();S.set=null;S.mode=b.dataset.m;ui.mode=S.mode;saveUI();S.lv=ui.lv[S.course+S.mode]||0;buildModes();buildLv();loadLevel();goTop()})}
 function buildCourses(){$('coursePick').innerHTML=COURSES.map(c=>`<button type="button" class="${c===S.course?'on':''}" aria-pressed="${c===S.course}" data-c="${c}">CHEM ${c}</button>`).join('');
  $('coursePick').querySelectorAll('button').forEach(b=>b.onclick=()=>{ppStop();if(S.set&&SETS[S.set].c&&SETS[S.set].c!==b.dataset.c)S.set=null;S.course=b.dataset.c;ui.course=S.course;saveUI();S.lv=ui.lv[S.course+S.mode]||0;buildCourses();buildLv();buildRef();loadLevel();boardShow()})}
-function goTop(){if(window.ddView){ddView.toQuestion($('practice'),{behavior:'auto'});if(!ddView.inCanvas())setTimeout(()=>ddView.toQuestion($('practice'),{behavior:'auto'}),250)}}
+const LAND=matchMedia('(orientation:landscape) and (max-height:500px)');
+/* sideways phones scroll to the board itself (the level row would push the beaker off screen); btgo lets cards fill the screen from now on */
+function goTop(){document.body.classList.add('btgo');const t=()=>$(LAND.matches?'stagecol':'practice');if(window.ddView){ddView.toQuestion(t(),{behavior:'auto'});if(!ddView.inCanvas())setTimeout(()=>ddView.toQuestion(t(),{behavior:'auto'}),250)}}
 function goalTxt(){const d=S.def,G=S.G,b=G&&G.band;const keep=b?`keep pH ${b[0].toFixed(2)}–${b[1].toFixed(2)}`:'keep the pH in its band';
  return d.sandbox?'🧪 Free play: mix a buffer, add drops, watch the pH.':d.titr?({wb:'🎯 Add HCl until the pH drops. Then find the pKb.',dip:'🎯 Add NaOH through both jumps. Then find pKa₂.',carb:'🎯 Add HCl through both drops. Then find pKa₁.',gly:'🎯 Add NaOH past both steps. Then find pKa₂ and the pI.'}[d.titr]||'🎯 Add NaOH until the pH jumps. Then find the pKa.'):d.daily?`📅 Today’s waves (the same all day) · ${keep}`:d.endless?`♾️ Last as many waves as you can · ${keep}`:`🎯 Hold ${d.waves.length} wave${d.waves.length>1?'s':''} · ${keep}`}
 function loadLevel(){ppStop();const ds=defsNow();if(S.lv>=ds.length)S.lv=0;const d=ds[S.lv];S.def=d;S.G=newGame(d,d.daily?+today().replace(/-/g,'')%1e6+(S.course==='1B'?7:0):(Date.now()%1e6)+1);S.titr=null;
@@ -473,7 +475,7 @@ function ovShow(h,kind){h=cbTxt(h);if(!S.ov){const a=document.activeElement;S.op
  setTimeout(()=>{if(!S.ov)return;const f=$('ovBox').querySelector('.num,.dd-btn,.nopt,.kind');if(f&&!('ontouchstart' in window))f.focus({preventScroll:true});else if(!$('ovBox').contains(document.activeElement))$('ovBox').focus({preventScroll:true})},60)}
 /* a fast double tap must not answer the card that just opened under the finger */
 $('ovBox').addEventListener('click',e=>{if(e.isTrusted&&performance.now()-(S.ovAt||0)<350&&e.target.closest('button')){e.stopPropagation();e.preventDefault()}},true);
-function ovHide(){S.ov=null;$('ov').classList.add('hidden');$('stage').classList.remove('ovopen');$('practice').classList.remove('ovopen');$('ovBox').innerHTML='';S.card=null;$('pads').inert=false;$('actRow').inert=false;hud();
+function ovHide(){S.ov=null;document.body.classList.add('btgo');$('ov').classList.add('hidden');$('stage').classList.remove('ovopen');$('practice').classList.remove('ovopen');$('ovBox').innerHTML='';S.card=null;$('pads').inert=false;$('actRow').inert=false;hud();
  /* phones: the Start button below the board must not stay under Safari's bottom bar */
  if(BM>12&&window.ddView&&S.G&&S.G.state==='prep')try{ddView.reveal($('actRow'),{block:'nearest',keep:$('stage'),margin:BM})}catch(e){}
  setTimeout(()=>{const o=S.opener;if(!S.ov&&o&&document.contains(o)&&!o.disabled&&!('ontouchstart' in window))o.focus({preventScroll:true})},0)}
@@ -797,7 +799,7 @@ function titrFound(){const G=S.G,t=S.titr;if(S.ov||!t||G.state!=='prep')return;c
   cards.push({q:mc({kind:'titr',topic:'Titration: which pair buffers',prompt:`🧪 At ${mmT(3*N/2)} of HCl (pH ${r.toFixed(2)}), which conjugate pair is the buffer in the beaker?`,answer:'H₂CO₃ / HCO₃⁻',
    wrong:[['HCO₃⁻ / CO₃²⁻','That pair buffers the first flat part, before the first drop (pKa₂ 10.33).'],['H₂CO₃ / CO₃²⁻','Those two differ by two H⁺, so they are not a conjugate pair.'],['H₃O⁺ / H₂O','Extra H₃O⁺ only takes over after the second drop. Here a weak pair holds the pH.']],
    hint:'Between the drops, every CO₃²⁻ has taken one H⁺, and half of those have taken a second.',why:'Past the first drop everything is HCO₃⁻. Half-way to the second drop, half of it has become H₂CO₃: the <b>H₂CO₃ / HCO₃⁻</b> buffer, the same pair that buffers your blood.',method:'acid.buffer',video:V})});
-  cards.push({q:cardIndTitr(rd(N),true,'The <b>first</b> equivalence point')});cards.push({q:cardIndTitr(rd(2*N),true,'The <b>second</b> equivalence point')});
+  cards.push({q:cardIndTitr(rd(N),true,'The <b>first</b> equivalence point','pp')});cards.push({q:cardIndTitr(rd(2*N),true,'The <b>second</b> equivalence point','mo')});
  }else if(K==='gly'){
   cards.push(tapEq(N,'first equivalence point',{[N/2]:'That is half-way to the first jump, in the flat acid part. The jump comes later.',[3*N/2]:'That is half-way through the second step, where pH = pKa₂. The first jump comes earlier.'},`The big jump came at <b>${mmT(N)}</b>: every glycine has lost its first H⁺, from the –COOH (H₃N⁺CH₂COOH + OH⁻ → H₃N⁺CH₂COO⁻ + H₂O). The pH there, ${rd(N).toFixed(2)}, is glycine’s isoelectric point.`));
   cards.push({q:ptCard({topic:'Titration: pKa from half-way',target:3*N/2,prompt:`👆 The first H⁺ took <b>${mmT(N)}</b>; the second takes the same again, up to ${mmT(2*N)}. Tap the point where <b>pH = pKa₂</b>: half-way through the second step.`,marks:{[N]:'That is the first equivalence point (the pI), not a pKa.',[2*N]:'That is the end of the second step. pKa₂ is half-way through it.'},
@@ -1145,7 +1147,8 @@ $('setsLink').onclick=e=>{e.preventDefault();setsPanel()};
 $('joinF').onsubmit=e=>{e.preventDefault();const c=$('joinIn').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<4){$('joinMsg').textContent='Type the code on the big screen.';$('joinIn').focus();return}location.href=btJoinURL(c)};
 if(PROJ){document.body.classList.add('proj');$('projBar').hidden=false;$('projRep').onclick=projReport;$('projBat').onclick=btHost;$('projExit').onclick=e=>{e.preventDefault();params.delete('project');location.search=params.toString()};if(!params.get('mode'))S.mode='daily'}
 const JOIN=params.get('join');
-if(JOIN)btPhone(JOIN);else{buildModes();buildCourses();buildLv();buildRef();renderJ();fit();loadLevel();requestAnimationFrame(loop);boardInit()}
+if(JOIN)btPhone(JOIN);else{buildModes();buildCourses();buildLv();buildRef();renderJ();fit();loadLevel();requestAnimationFrame(loop);boardInit();
+ if(!PROJ&&['mode','set','own','try','level'].some(k=>params.get(k)))setTimeout(goTop,60)}   /* deep links (vet.html, Canvas) land on the game, like a tile tap */
 /* 🔎 ?try=<card kind> opens one card of that kind (the vetting checklist, vet.html, links here) */
 {const tk=params.get('try');if(tk&&!JOIN&&REV_KINDS.includes(tk))setTimeout(()=>{ovHide();askCard(cardFor(tk,S.course,{}),{title:`Preview: ${REV_NAME[tk]} (CHEM ${S.course})`,go:'↻ Another one',done:()=>location.reload()})},400)}
 if(window.ddTour)ddTour.init({id:'buffertower',button:'#tourSlot',steps:TOUR_STEPS,isNew:()=>!PROJ&&!JOIN&&!J.xp&&!J.correct&&!params.get('mode')});
