@@ -33,7 +33,7 @@
     "polyprotic acids",
     "equivalence point"
   ],
-  "version": "2.2",
+  "version": "2.3",
   "status": "working",
   "provides": [
     {
@@ -70,6 +70,16 @@
       "what": "Blood-gas (ABG) cases and an exam converter: ABG_CASES (8 patients: COPD, opioid overdose, panic attack, altitude, DKA, diarrhea, vomiting, antacids) with abgMake (whole-number PaCO₂/HCO₃⁻ whose blood Henderson–Hasselbalch pH, 6.10 + log(HCO₃⁻/(0.0301·PaCO₂)), is clearly abnormal the right way), card makers for pH, acidosis/alkalosis, the disorder (with compensation reasons), the Le Chatelier shift and compensation; toMC turns any typed number card into four choices whose wrong answers are the usual slips; setCards gives the same seeded 10-card set to everyone; Na₂CO₃ + HCl and glycine titration runs (polyH with any Ka list)",
       "where": "buffertower/tools/src/1-core.js (ABG_CASES, abgMake, abgSteps, toMC, finalCard, SETS, setCards, POLY)",
       "use": "Copy the CORE block, or load index.html's core the way tools/check.js does; ?try=abg shows a card"
+    },
+    {
+      "what": "Class Battle: a projector siege where each card goes to students' phones (join code + QR, A–D answers, 60% of the class right to build), with a reveal that shows the class's choices and the reason for the most-picked wrong answer. Reuses the Final Boss Class Game link (finalexam/assets/cgnet.js) and its Firebase rules; ?net=local tests it in one browser",
+      "where": "tools/src/2-ui.js (Class Battle section: btHost, btAsk, btReveal, btPhone; askCard hands cards to btAsk while a battle is live)",
+      "use": "Any game that asks multiple-choice cards can send them to phones this way: wrap its card function, publish {phase:'q',ik,q} to games/<code>/pub and read games/<code>/ans/<ik>"
+    },
+    {
+      "what": "Buffer 'Why?' concept cards (12, each wrong reason names the mix-up), 5 real-world buffer cases (ocean, pool, pickles, PBS, fish tank) with 3A and 1B cards and a pair/band that breaks after 8–12 leaks, titration sketch grading (skTruth/skGrade with reasons), and a particle zoom of a buffer catching H₃O⁺/OH⁻",
+      "where": "tools/src/1-core.js (WHY, cardWhy, FIELD_CASES, fieldLevels, skTruth, skGrade); tools/src/2-ui.js (zoomOpen, colorName, ownParse)",
+      "use": "Reuse the Why?/field cards in any acid-base game; reuse the particle zoom for any 'what is in the beaker' view"
     }
   ]
 }

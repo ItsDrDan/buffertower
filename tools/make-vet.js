@@ -8,7 +8,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const plain=s=>String(s||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim(),cut=(s,n)=>s.length>n?s.slice(0,n-1).replace(/\s\S*$/,'')+'…':s;
 const CARDS=[['acid','Acid tower: weak acids','3A'],['base','Base tower: conjugate bases','3A'],['pair','Buffer tower: conjugate pairs','3A'],['sa','Strong acid blast','3A'],['sb','Strong base blast','3A'],['neut','Neutralization','3A'],
  ['ph','pH math (Lab check)','3A'],['dil','Dilution (Rain check)','3A'],['ind','Choosing an indicator','3A'],['bench','Making a buffer at the bench (grams)','3A'],
- ['pka','Choosing a buffer by pKa','1B'],['ratio','Buffer ratio (Henderson–Hasselbalch)','1B'],['hh','Henderson–Hasselbalch after a leak','1B'],['cap','Buffer capacity','1B'],['ice','Weak acid/base pH (ICE table)','1B'],['eqpt','pH at the equivalence point','1B'],['abg','Blood gases (ER Cases)','1B']];
+ ['pka','Choosing a buffer by pKa','1B'],['ratio','Buffer ratio (Henderson–Hasselbalch)','1B'],['hh','Henderson–Hasselbalch after a leak','1B'],['cap','Buffer capacity','1B'],['ice','Weak acid/base pH (ICE table)','1B'],['eqpt','pH at the equivalence point','1B'],['abg','Blood gases (ER Cases)','1B'],['why','Why? cards (pick the reason)','3A'],['why','Why? cards, with the 1B ideas too','1B'],['field','Field Case cards (ocean, pool, pickles, cells, tank)','3A'],['field','Field Case cards, 1B versions','1B']];
 let n=0;const row=(href,title,note)=>`<li><label><input type="checkbox" data-k="${++n}"><span><a href="${esc(href)}" target="_blank" rel="noopener">${esc(title)}</a>${note?`<small>${esc(note)}</small>`:''}</span></label></li>`;
 const sec=(h,rows)=>`<section><h2>${h}</h2><ol>${rows.join('')}</ol></section>`;
 const out=[];
@@ -26,7 +26,13 @@ out.push(sec('Modes',[
  row('./?mute=1&course=3A&mode=final','🎓 Final Exam (CHEM 3A)','15 four-choice questions in 22:30, one try; results by topic with 📚 Review links.'),
  row('./?mute=1&course=1B&mode=final','🎓 Final Exam (CHEM 1B)','Typed cards become four choices; the wrong choices are the usual slips (pOH, upside-down log, half-way pH…).'),
  row('./?mute=1&course=1B&set=hh-1b','📋 Assigned set link (Henderson–Hasselbalch, CHEM 1B)','Everyone gets the same 10 cards; the score goes to the class report as “Set: …”. All set links: More tips → 📋 Assignable sets.'),
- row('./?mute=1&course=3A&mode=siege','📋 Curve table · 🪶 Light mode · × 10ⁿ keys','Under the curve: 📋 Table. Under the board: 🪶 Light mode. A typed [H₃O⁺] card shows the × 10ⁿ / − / ⌫ keys.')]));
+ row('./?mute=1&course=3A&mode=siege','📋 Curve table · 🪶 Light mode · × 10ⁿ keys','Under the curve: 📋 Table. Under the board: 🪶 Light mode. A typed [H₃O⁺] card shows the × 10ⁿ / − / ⌫ keys.'),
+ row('./?mute=1&course=3A&mode=field','🌊 Field Cases (CHEM 3A)','5 cases (ocean, pool, pickles, PBS for cells, fish tank): 3 cards each, then hold that real buffer.'),
+ row('./?mute=1&course=1B&mode=field','🌊 Field Cases (CHEM 1B)','Same cases with Henderson–Hasselbalch cards: seawater ratio, % HClO in a pool, brine pH, PBS ratio, tank capacity.'),
+ row('./?mute=1&course=1B&mode=learn&level=4','✏️ Sketch it first (CHEM 1B Titration Run)','Before the run: drag 4 points to predict the curve. After the run: orange dashes on the real curve and a reason for each point.'),
+ row('./?mute=1&course=3A&mode=siege','🔬 Particle zoom · 🎨 color in words','Tap the beaker (or 🔬 Zoom under the board): + H₃O⁺ / + OH⁻ shows each catch. Under the beaker the indicator color is named; 👁️ Color-safe adds a pattern.'),
+ row('./?mute=1&course=1B&own=hh3.why2.field2&t=Sample%20set','🛠️ Make-your-own set link','A sample of the new teacher set maker (More tips → 📋 Assignable sets → Make your own set).'),
+ row('./?project&mode=siege','📡 Class Battle (projector + phones)','On the projector bar: 📡 Class Battle shows a code and QR. Phones join at ?join=CODE; each tower card goes to the phones and needs 60% right. Needs a real class test with phones.')]));
 for(const c of ['3A','1B'])for(const [g,label] of [['learn','Buffer School'],['siege','Siege Levels']])
  out.push(sec(`CHEM ${c} · ${label}`,K.LEVELS[c][g].map((l,i)=>row(`./?mute=1&course=${c}&mode=${g}&level=${i+1}`,`${i+1}. ${plain(l.t)}`,cut(plain(l.intro||l.tip||(l.waves||[]).join(' · ')),150)))));
 out.push(sec('Card types (one random card each; “Another one” shows a new one)',CARDS.map(([k,t,c])=>row(`./?mute=1&course=${c}&try=${k}`,`${t} (CHEM ${c})`,''))));

@@ -41,7 +41,7 @@ async function run() {
       const n = await page.evaluate(`LEVELS['${course}']['${mode}'].length`);
       for (let i = 0; i < n; i++) {
         const r = await page.evaluate(`(()=>{const out={};S.mode='${mode}';S.lv=${i};buildModes();buildLv();loadLevel();out.id=S.def.id;out.intro=S.ov==='intro';
-          document.getElementById('goBtn').click();let guard=0;while(S.card&&!S.card.done&&guard++<4)__ans();out.go1=window.__goOK!==false;{const am=document.querySelector('#ovBox .amts .kind:last-child');if(am)am.click()}
+          document.getElementById('goBtn').click();if(S.ov==='sketch'){out.skFits=__ovFits();document.getElementById('skGo').click()}let guard=0;while(S.card&&!S.card.done&&guard++<4)__ans();out.go1=window.__goOK!==false;{const am=document.querySelector('#ovBox .amts .kind:last-child');if(am)am.click()}
           const G=S.G;out.beaker=!!G.B;out.fitsA=__ovFits();
           if(S.def.kinds.length&&G.builds>0){const pad=PADS.findIndex((_,i)=>!G.towers[i]);padTap(pad);const k=document.querySelector('#ovBox .kind');if(k)k.click();const sz=document.querySelector('#ovBox .sizes .kind');if(sz)sz.click();out.fitsB=__ovFits();__ans();out.go2=window.__goOK!==false;out.tower=Object.keys(G.towers).length>0}
           mainTap();guard=0;while(S.card&&!S.card.done&&guard++<3)__ans();if(G.state==='prep')mainTap();
@@ -61,7 +61,7 @@ async function run() {
       if(indColor(6)!==indColor(7.5))return 'phenolphthalein should not change below 8';sel.value='uni';sel.dispatchEvent(new Event('change'));
       document.getElementById('cbBtn').click();if(KIND.base.col!=='#0072b2')return 'color-safe base color';document.getElementById('cbBtn').click();if(KIND.base.col!=='#2f9e94')return 'standard colors back';
       if(!document.getElementById('classBoard')||document.getElementById('classBoard').hidden)return 'no class board';
-      if('${course}'==='1B'){S.mode='learn';S.lv=LEVELS['1B'].learn.findIndex(l=>l.titr);buildModes();buildLv();loadLevel();document.getElementById('goBtn').click();if(S.ov)ovHide();const G=S.G,t=S.titr;
+      if('${course}'==='1B'){S.mode='learn';S.lv=LEVELS['1B'].learn.findIndex(l=>l.titr);buildModes();buildLv();loadLevel();document.getElementById('goBtn').click();if(S.ov==='sketch')document.getElementById('skGo').click();if(S.ov)ovHide();const G=S.G,t=S.titr;
         if(!t||G.B.a!==0)return 'titration not set up';document.getElementById('blastBtn').click();if(S.ov)return 'found-the-jump opened too early';
         let n=0;while(n++<40){mainTap();for(let i=0;i<400&&G.state==='wave';i++)onEvents(step(G,.025));if(phNow(G)>11.2)break}
         if(t.pts.length<5)return 'too few titration points';document.getElementById('blastBtn').click();g=0;while(S.card&&!S.card.done&&g++<8){__ans()}
@@ -70,14 +70,14 @@ async function run() {
     ok(v2 === true, tag + ': v2.0 ' + v2);
     /* v2.1: Buffer Lab, the coach, (1B) weak-base and H₃PO₄ runs and Build to spec */
     const v21 = await page.evaluate(`(()=>{if(S.ov)ovHide();S.mode='lab';buildModes();buildLv();loadLevel();if(document.getElementById('sbPanel').hidden)return 'lab panel hidden';if(!document.getElementById('lvRow').hidden)return 'lab shows levels';
-      document.getElementById('goBtn').click();if(S.ov)ovHide();const run=()=>{for(let i=0;i<600&&S.G.state==='wave';i++)onEvents(step(S.G,.025))};
+      document.getElementById('goBtn').click();if(S.ov==='sketch')document.getElementById('skGo').click();if(S.ov)ovHide();const run=()=>{for(let i=0;i<600&&S.G.state==='wave';i++)onEvents(step(S.G,.025))};
       const sel=document.getElementById('sbPair');sel.value='acetic';sel.dispatchEvent(new Event('change'));const p0=phNow(S.G);document.querySelector('#sbDrops [data-w="H5"]').click();document.querySelector('#sbDrops [data-w="H1"]').click();run();const p1=phNow(S.G);
       if(!(p1<p0&&p0-p1<0.3))return 'lab buffer moved '+p0.toFixed(2)+' → '+p1.toFixed(2);if(Math.round(S.G.B.ha)!==56)return 'queued drop lost: HA '+S.G.B.ha;if(!/Capacity/.test(document.getElementById('sbRead').textContent))return 'lab readout';
       sel.value='water';sel.dispatchEvent(new Event('change'));document.querySelector('#sbDrops [data-w="H1"]').click();run();if(Math.abs(phNow(S.G)-3)>0.02)return 'lab water pH '+phNow(S.G).toFixed(2);
       sel.value='acetic';sel.dispatchEvent(new Event('change'));if(!__wide())return 'lab wider than the screen';if(S.G.state==='fail')return 'lab failed';
       J.mis={poh:{n:2,at:0,last:Date.now()}};const q=cardICE(S.course,{base:true,pid:'ammonium',C:0.1});askCard(q,{title:'t'});document.getElementById('numIn').value=q.poh.toFixed(2);cardCheck();
       if(!/pOH/.test(document.getElementById('nfb').textContent)||!document.querySelector('#nfb .coach'))return 'no coach after the 3rd pOH slip';if(!__ovFits())return 'coach too wide';ovHide();
-      if('${course}'==='1B'){for(const [k,id] of [['wb','b-titr2'],['dip','b-titr3'],['carb','b-titr4'],['gly','b-titr5']]){S.mode='learn';S.lv=LEVELS['1B'].learn.findIndex(l=>l.titr===k);buildModes();buildLv();loadLevel();document.getElementById('goBtn').click();if(S.ov)ovHide();const G=S.G,t=S.titr;
+      if('${course}'==='1B'){for(const [k,id] of [['wb','b-titr2'],['dip','b-titr3'],['carb','b-titr4'],['gly','b-titr5']]){S.mode='learn';S.lv=LEVELS['1B'].learn.findIndex(l=>l.titr===k);buildModes();buildLv();loadLevel();document.getElementById('goBtn').click();if(S.ov==='sketch')document.getElementById('skGo').click();if(S.ov)ovHide();const G=S.G,t=S.titr;
           if(!t||t.kind!==k)return 'titration '+k+' not set up';if(/Infinity/.test(document.getElementById('hud').textContent))return k+' HUD says Infinity';let n=0;while(n++<60&&G.wave*SQUIRT<t.max){mainTap();for(let i=0;i<400&&G.state==='wave';i++)onEvents(step(G,.025))}
           if(!/HCl|NaOH/.test(document.getElementById('curveTxt').textContent))return k+' curve text';document.getElementById('blastBtn').click();let g=0,pt=0;while(S.card&&g++<12){if(!__ovFits())return k+' card too wide';if(S.card.q.type==='pt'){pt++;const h=document.getElementById('ptCv').getBoundingClientRect().height;if(h<120||h>320)return k+' tap curve height '+h}__ans()}if(pt<2)return k+' tap cards '+pt;
           if(S.ov!=='end')return k+' run did not finish: '+S.ov;if(!J.learn['1B:'+id])return k+' lesson not marked done';ovHide()}
@@ -105,6 +105,41 @@ async function run() {
       rv.click();if(S.mode==='final')return 'review did not open a lesson';
       document.getElementById('setsLink').click();if(document.querySelectorAll('#ovBox [data-copy]').length<7)return 'set links';if(!__ovFits())return 'set links too wide';ovHide();return true})()`);
     ok(v22 === true, tag + ': v2.2 ' + v22);
+    /* v2.3: Field Cases, Why? cards, particle zoom, color names, sketch, own sets, Class Battle */
+    const v23 = await page.evaluate(`(()=>{if(S.ov)ovHide();S.mode='field';S.lv=0;buildModes();buildLv();loadLevel();if(!/Field Case 1/.test(document.getElementById('ovBox').textContent))return 'no field intro';if(!__ovFits())return 'field intro too wide';
+      document.getElementById('goBtn').click();let g=0;while(S.card&&g++<4)__ans();if(g!==3)return 'field cards '+g;if(S.ov)ovHide();if(!S.G.B||S.G.B.pair!=='carbonic')return 'field beaker';
+      const pad=PADS.findIndex((_,i)=>!S.G.towers[i]);padTap(pad);const k=document.querySelector('#ovBox .kind');if(k)k.click();__ans();if(!Object.keys(S.G.towers).length)return 'field tower';mainTap();if(S.G.state!=='wave')return 'field wave';for(let t=0;t<600&&S.G.state==='wave';t++)onEvents(step(S.G,.025));if(S.ov)ovHide();
+      for(let i=0;i<20;i++){const q=cardWhy(S.course);askCard(q,{title:'t'});const w=[...document.querySelectorAll('#ovBox .nopt')].find(b=>b.dataset.k!==q.answer);w.click();if(!/🔎/.test(document.getElementById('nfb').textContent))return 'why: no reason';ovHide()}
+      S.mode='siege';S.lv=0;buildModes();buildLv();loadLevel();document.getElementById('goBtn').click();g=0;while(S.card&&!S.card.done&&g++<6)__ans();if(S.ov)ovHide();
+      if(!document.getElementById('beakBtn'))return 'no beaker button';document.getElementById('zoomBtn').click();if(S.ov!=='zoom')return 'zoom did not open';if(!__ovFits())return 'zoom too wide';if(document.getElementById('zCv').clientHeight<150)return 'zoom canvas small';
+      {const zh=document.getElementById('zCv').getBoundingClientRect().height;if(zh>360||zh<150)return 'zoom canvas is '+Math.round(zh)+' px tall';}const n0=zCount();document.getElementById('zH').click();const n1=zCount();if(S.zoom.water?n1.H!==n0.H+1:(n1.A!==n0.A-1||n1.HA!==n0.HA+1))return 'zoom H did not react: '+JSON.stringify([n0,n1]);if(!/pH [0-9]/.test(document.getElementById('zRead').textContent))return 'zoom no pH: '+document.getElementById('zRead').textContent;
+      document.getElementById('xBtn').click();if(S.ov||S.paused)return 'zoom did not close';S.ind='btb';if(colorName(7.0)!=='green'||colorName(5)!=='yellow'||colorName(9)!=='blue')return 'color names';S.ind='uni';
+      document.getElementById('setsLink').click();document.querySelector('#ownList input').value='2';document.querySelector('#ownList input').dispatchEvent(new Event('input'));document.getElementById('ownT').value='Quiz <b>1</b>';document.getElementById('ownMake').click();
+      const u=document.querySelector('#ownOut code');if(!u||!/own=acid2/.test(u.textContent)||/<b>/.test(u.textContent))return 'own link: '+(u&&u.textContent);if(!__ovFits())return 'own form too wide';ovHide();return true})()`);
+    ok(v23 === true, tag + ': v2.3 ' + v23);
+    if (course === '1B') { const sk = await page.evaluate(`(()=>{if(S.ov)ovHide();S.mode='learn';S.lv=LEVELS['1B'].learn.findIndex(l=>l.titr==='wa');buildModes();buildLv();loadLevel();document.getElementById('goBtn').click();if(S.ov!=='sketch')return 'no sketch';
+      const r=document.querySelector('.skrow input[data-i="2"]');r.value='9';r.dispatchEvent(new Event('input'));if(document.getElementById('skV2').textContent!=='9.0')return 'slider';document.getElementById('skGo').click();if(!S.titr.sk||S.titr.sk[2]!==9)return 'sketch not kept';
+      S.titr.skShow=true;S.curveKey='';drawCurve();const h=skResult();return /of 4 points close/.test(h)&&(h.match(/<li>/g)||[]).length===4?true:'sketch result'})()`); ok(sk === true, tag + ': sketch ' + sk); }
+    for (const [own, want, title] of course === '1B' ? [['hh3.why2', 5, 'My Quiz'], ['hh9.ph30', 20, '']] : [['hh3.ph2', 2, 'Quiz']]) {
+      await page.goto(page0 + `?mute=1&course=${course}&own=${own}${title ? '&t=' + encodeURIComponent(title) : ''}`, { waitUntil: 'load' }); await page.waitForTimeout(500); await page.evaluate(HELPERS);
+      const o = await page.evaluate(`(()=>{const t=document.getElementById('ovBox').textContent;if(!/Assigned set/.test(t)||!t.includes('${title || 'Your teacher'}'))return 'own intro: '+t.slice(0,80);document.getElementById('goBtn').click();let g=0;while(S.card&&g++<25)__ans();return g===${want}&&new RegExp('${want}/${want}').test(document.getElementById('ovBox').textContent)?true:'own cards '+g})()`);
+      ok(o === true, tag + ': own set ' + own + ' ' + o); }
+    if (course === '3A') { /* 📡 Class Battle on the same-browser test link (?net=local): a host page and a phone page */
+      await page.goto(page0 + '?mute=1&project&net=local&course=3A&mode=siege', { waitUntil: 'load' }); await page.waitForTimeout(500); await page.evaluate(HELPERS);
+      await page.evaluate(`localStorage.removeItem('cgnet-local');document.getElementById('goBtn').click();let g=0;while(S.card&&!S.card.done&&g++<6)__ans();if(S.ov)ovHide();document.getElementById('projBat').click()`);
+      await page.waitForFunction('S.bt&&document.querySelector(".btcode")', null, { timeout: 8000 }); const code = await page.evaluate('S.bt.code');
+      const ph = await ctx.newPage(); ph.on('pageerror', e => errs.push('phone: ' + e.message)); await ph.goto(page0 + `?mute=1&join=${code}&net=local`, { waitUntil: 'load' });
+      await ph.waitForSelector('#btpName', { timeout: 8000 }); await ph.fill('#btpName', 'Tester'); await ph.click('#btpJoin');
+      await page.waitForFunction('/1 joined/.test(document.getElementById("btWho").textContent)', null, { timeout: 8000 }); ok(await page.evaluate('__ovFits()'), tag + ': battle lobby too wide');
+      await page.evaluate(`document.getElementById('btGo').click();S.G.builds=Math.max(1,S.G.builds);padTap(PADS.findIndex((_,i)=>!S.G.towers[i]));const k=document.querySelector('#ovBox .kind');if(k)k.click()`);
+      ok(await page.evaluate(`S.ov==='battle'&&document.querySelectorAll('.btopt').length>=2`), tag + ': battle card did not open');
+      await ph.waitForSelector('.btp-opts .nopt', { timeout: 8000 }); const ai = await page.evaluate('S.bt.cur.ans'); await ph.click(`.btp-opts .nopt[data-i="${ai}"]`);
+      await page.waitForFunction('S.bt.cur&&Object.keys(S.bt.cur.got).length===1', null, { timeout: 8000 }); const t0 = await page.evaluate('Object.keys(S.G.towers).length');
+      await page.evaluate('btReveal()'); await page.waitForFunction(`/right/.test(document.getElementById('nfb').textContent)`, null, { timeout: 5000 }).catch(() => {}); {const rv=await page.evaluate(`S.ov+' | '+document.getElementById('nfb').textContent+' | '+JSON.stringify(S.bt.cur&&S.bt.cur.got)+' ans '+(S.bt.cur&&S.bt.cur.ans)+' done '+(S.bt.cur&&S.bt.cur.done)`);ok(/100% right/.test(rv), tag + ': battle reveal: '+rv.slice(0,200));}
+      await ph.waitForFunction('/Right!/.test(document.getElementById("btPhone").textContent)||/earned it/.test(document.getElementById("btPhone").textContent)', null, { timeout: 8000 }).catch(async () => ok(false, tag + ': phone did not see the result: ' + (await ph.evaluate(`document.getElementById('btPhone').textContent+' | '+localStorage.getItem('cgnet-local')`)).slice(0, 400)));
+      {const bt=await page.evaluate(`(()=>{const b=document.getElementById('cGo');const x=b?b.textContent:'no cGo';if(b)b.click();return Object.keys(S.G.towers).length===${t0 + 1}&&!S.bt.busy?true:x+' towers '+Object.keys(S.G.towers).length+' t0 ${t0} busy '+S.bt.busy+' ov '+S.ov})()`); ok(bt === true, tag + ': battle did not build the tower: ' + bt);}
+      
+      ok(await ph.evaluate('document.documentElement.scrollWidth<=innerWidth+1'), tag + ': phone page too wide'); await ph.close(); }
     const st = course === '1B' ? 'hh-1b' : 'ph-3a'; const sets = [];
     for (let r = 0; r < 2; r++) { await page.goto(page0 + `?mute=1&course=${course}&set=${st}`, { waitUntil: 'load' }); await page.waitForTimeout(500); await page.evaluate(HELPERS);
       sets.push(await page.evaluate(`(()=>{if(!/Assigned set/.test(document.getElementById('ovBox').textContent))return 'no set intro';document.getElementById('goBtn').click();const ps=[];let g=0;while(S.card&&g++<12){ps.push(S.card.q.prompt);__ans()}

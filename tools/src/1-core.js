@@ -393,8 +393,9 @@ const RECENT={};function cardFor(kind,course,ctx){ctx=ctx||{};if(ctx.pair||ctx.e
 function cardFor1(kind,course,ctx){
  if(kind==='acid')return cardAcid(course,ctx.pair);if(kind==='base')return cardBase(course,ctx.pair);if(kind==='pair')return cardPair(course,ctx.pair);
  if(kind==='sa'||kind==='sb')return cardStrong(kind);if(kind==='neut')return cardNeut();
- if(kind==='dil')return cardDil(course);if(kind==='abg')return cardABG(course,ctx.er);if(kind==='ice')return cardICE(course);if(kind==='eqpt')return cardEqPt(course);if(kind==='ind')return cardInd(ctx.target!=null&&ctx.target>=3.3&&ctx.target<=10.4?ctx.target:null)||cardInd();if(kind==='bench')return cardBench(course);
+ if(kind==='dil')return cardDil(course);if(kind==='abg')return cardABG(course,ctx.er);if(kind==='why')return cardWhy(course,ctx.why);if(kind==='field')return cardField(course,ctx.field);if(kind==='ice')return cardICE(course);if(kind==='eqpt')return cardEqPt(course);if(kind==='ind')return cardInd(ctx.target!=null&&ctx.target>=3.3&&ctx.target<=10.4?ctx.target:null)||cardInd();if(kind==='bench')return cardBench(course);
  /* Lab checks between waves now and then ask a bench, indicator or dilution question (v2.0) */
+ if((kind==='acid'||kind==='base'||kind==='pair')&&!ctx.exact&&!ctx.pair&&RNG()<.1)return cardWhy(course);
  if((kind==='ph'||kind==='hh')&&!ctx.exact){const r=RNG();if(r<.1)return cardBench(course);if(r<.16)return cardDil(course);if(r<.21)return cardInd()}
  if(kind==='ph')return ctx.live&&RNG()<.4?cardPH('live',ctx.live):!ctx.exact&&RNG()<.15?cardNeut():cardPH();
  if(kind==='hh'&&!ctx.exact){const r=RNG();if(r<.08)return cardICE(course);if(r<.14)return cardEqPt(course)}
@@ -460,16 +461,151 @@ const SETS={
  'hh-1b':{t:'Henderson–Hasselbalch',c:'1B',k:['pka','ratio','hh','hh','ratio','hh','pka','hh','cap','hh']},
  'cap-1b':{t:'Buffer capacity and making a buffer',c:'1B',k:['cap','bench','cap','dil','bench','cap','hh','bench','cap','dil']},
  'titration-1b':{t:'Titrations: ICE, equivalence, indicators',c:'1B',k:['ice','eqpt','ind','ice','eqpt','ind','ice','eqpt','ind','eqpt']},
- 'blood':{t:'Blood gases',c:null,k:['abg','abg','abg','abg','abg','abg','abg','abg','abg','abg']}};
+ 'blood':{t:'Blood gases',c:null,k:['abg','abg','abg','abg','abg','abg','abg','abg','abg','abg']},
+ 'why':{t:'Why? Buffer ideas',c:null,k:['why','why','why','why','why','why','why','why','why','why']},
+ 'field':{t:'Buffers in the real world',c:null,k:['field','field','field','field','field','field','field','field','field','field']}};
 function setSeed(s){let h=2166136261;for(const ch of s)h=Math.imul(h^ch.charCodeAt(0),16777619);return (h>>>0)%1e6+1}
 function setCards(id,course){const D=SETS[id];if(!D)return null;const keep=RNG;RNG=mulberry(setSeed(id+'|'+course));try{return D.k.map(k=>cardFor1(k,course,{exact:1}))}finally{RNG=keep}}
 
+/* ❓ "Why?" cards (v2.3): pick the reason, not a number. Each wrong reason names the mix-up behind it. c: '3A' = both classes, '1B' = CHEM 1B only. */
+const WHY=[
+ {id:'barely',c:'3A',p:'One drop of HCl goes into a CH₃COOH / CH₃COO⁻ buffer and the pH barely moves. Why?',a:'CH₃COO⁻ turns the H₃O⁺ into CH₃COOH, a weak acid that stays mostly together',
+  w:[['A buffer’s pH can never change','It does change, just a little. And once the CH₃COO⁻ is used up, the pH drops fast: a buffer has a limit (its capacity).'],['The Na⁺ cancels the Cl⁻','Na⁺ and Cl⁻ are spectators: they take no H⁺ and give no OH⁻. Neutralizing H₃O⁺ takes a base.'],['The water dilutes the HCl away','Water changes the volume, not the mol of H₃O⁺. Something has to react with it: the conjugate base.']],
+  why:'CH₃COO⁻ + H₃O⁺ → CH₃COOH + H₂O. The strong acid becomes a weak acid, which barely ionizes, so [H₃O⁺] hardly changes.'},
+ {id:'hclnacl',c:'3A',p:'A student mixes HCl and NaCl and calls it a buffer. Is it one?',a:'No: Cl⁻ is the conjugate base of a strong acid, so it never takes an H⁺ back',
+  w:[['Yes: HCl is an acid and Cl⁻ is its conjugate base','They are a conjugate pair, but HCl is a strong acid. Its conjugate base, Cl⁻, is a spectator: it takes no H⁺, so nothing catches added acid.'],['Yes, as long as the amounts are equal','Equal amounts don’t help: Cl⁻ still takes no H⁺. A buffer needs a <b>weak</b> acid and its conjugate base.'],['No: a buffer needs a strong base in it','A buffer is a weak acid with its conjugate base (or a weak base with its conjugate acid). A strong base would just neutralize things once.']],
+  why:'A buffer needs a <b>weak</b> acid and its conjugate base. Cl⁻ comes from a strong acid, so it is a spectator: added H₃O⁺ gets through and the pH drops.'},
+ {id:'best7',c:'3A',p:'At what pH does a buffer work best?',a:'Near its own pKa, where [HA] and [A⁻] are about equal',
+  w:[['At pH 7, because that is neutral','Every buffer has its own sweet spot, set by its pKa. Vinegar’s buffer (pKa 4.74) works best near 4.74, not 7.'],['At its equivalence point','At equivalence one part is used up, so there is nothing left to catch one kind of drop. That is the steepest part of the curve.'],['At any pH, as long as it is very concentrated','More concentration adds capacity, but outside about pKa ± 1 one part is tiny and the buffer fails fast on that side.']],
+  why:'A buffer works best within about <b>±1 of its pKa</b>, where [A⁻]/[HA] is between 0.1 and 10, so both parts are there to catch acid and base.'},
+ {id:'dilute',c:'3A',p:'You add water to a buffer until its volume is 10 times bigger. What happens to its pH?',a:'Almost nothing: [A⁻] and [HA] drop by the same factor, so their ratio stays the same',
+  w:[['It moves to 7, because water is neutral','A strong acid alone moves toward 7 when diluted. A buffer’s pH is set by the ratio [A⁻]/[HA], and dilution does not change the ratio.'],['It goes up by 1, since the concentration is 10 times lower','That is true for a strong acid on its own. For a buffer both parts are diluted together, so the ratio, and the pH, stay put.'],['It goes down, because water adds H₃O⁺','Water adds as much OH⁻ as H₃O⁺, and only a tiny amount (10⁻⁷ M). It changes the volume, not the ratio.']],
+  why:'pH = pKa + log([A⁻]/[HA]). Dilution divides both by the same number, so the ratio and the pH stay the same.'},
+ {id:'nh3',c:'3A',p:'Why is NH₃ with NH₄Cl a buffer?',a:'NH₃ catches added H₃O⁺, and NH₄⁺ catches added OH⁻',
+  w:[['Cl⁻ catches the added H₃O⁺','Cl⁻ is the conjugate base of a strong acid: a spectator. NH₃, a weak base, is what takes the H⁺.'],['NH₃ is a strong base','NH₃ is a weak base: it only partly reacts with water. That is why it can pair with NH₄⁺ in a buffer.'],['NH₄⁺ catches the added H₃O⁺','NH₄⁺ is an acid: it gives H⁺. It catches OH⁻ (NH₄⁺ + OH⁻ → NH₃ + H₂O).']],
+  why:'A weak base and its conjugate acid: <b>NH₃ + H₃O⁺ → NH₄⁺ + H₂O</b> and <b>NH₄⁺ + OH⁻ → NH₃ + H₂O</b>. Both kinds of drop are caught.'},
+ {id:'weakph',c:'3A',p:'0.10 M CH₃COOH has a higher pH than 0.10 M HCl. Why?',a:'CH₃COOH gives up only a small part of its H⁺, so less H₃O⁺ forms',
+  w:[['CH₃COOH has fewer H atoms','It has more H atoms (4), but only the one on –COOH can leave, and most molecules keep it.'],['HCl is more concentrated','They are both 0.10 M. The difference is how much of each breaks apart.'],['CH₃COOH is a base','It is an acid: it gives H⁺ to water. It is a <b>weak</b> acid, so it does this only a little.']],
+  why:'HCl is strong: [H₃O⁺] = 0.10 M, pH 1.00. CH₃COOH is weak: only about 1% ionizes, so [H₃O⁺] ≈ 0.0013 M and the pH is about 2.9.'},
+ {id:'halfnaoh',c:'3A',p:'0.10 mol CH₃COOH is mixed with 0.050 mol NaOH. Why is the result a buffer?',a:'The NaOH turns half the acid into CH₃COO⁻, so both parts of the pair are there',
+  w:[['NaOH is a buffer by itself','NaOH is a strong base. It reacts completely and is used up here.'],['It isn’t: adding a strong base ruins a buffer','A strong base can <b>make</b> a buffer: it turns some weak acid into its conjugate base. Only too much of it ruins one.'],['The water that forms is the buffer','Water forms, but it can’t hold a pH. The buffer is the CH₃COOH / CH₃COO⁻ pair.']],
+  why:'CH₃COOH + OH⁻ → CH₃COO⁻ + H₂O uses all 0.050 mol OH⁻: 0.050 mol CH₃COOH is left and 0.050 mol CH₃COO⁻ formed. Equal amounts: pH = pKa = 4.74.'},
+ {id:'usedup',c:'3A',p:'A buffer’s A⁻ has all been used up. What does one more drop of HCl do?',a:'It drops the pH a lot: nothing is left to catch the H₃O⁺',
+  w:[['Almost nothing: the HA catches it','HA is an acid: it gives H⁺, it doesn’t take it. Only A⁻ catches H₃O⁺.'],['It raises the pH','Adding an acid never raises the pH. A buffer only makes the drop smaller, while it lasts.'],['The HA turns back into A⁻ to catch it','HA only turns into A⁻ when a base (OH⁻) takes its H⁺. Added acid can’t do that.']],
+  why:'The capacity is gone. With no A⁻ left, the H₃O⁺ stays in the water and the pH falls fast, like in unbuffered water.'},
+ {id:'double',c:'1B',p:'You double both [HA] and [A⁻] in a buffer. What changes?',a:'It can take twice as much acid or base, but its pH stays the same',
+  w:[['The pH doubles','pH depends on the <b>ratio</b> [A⁻]/[HA]. Doubling both leaves the ratio, and the pH, the same.'],['The pH goes up by log 2','That would happen if only [A⁻] doubled. Both doubled, so log(2/2) = log 1 = 0 change.'],['Nothing at all','The pH stays, but the <b>capacity</b> doubles: there is twice as much of each part to catch drops.']],
+  why:'pH = pKa + log(2[A⁻]/2[HA]) = the same pH. Twice the mol on each side = twice the <b>capacity</b>.'},
+ {id:'halfpka',c:'1B',p:'Why is pH = pKa at the half-way point of a weak acid titration?',a:'Half the HA has become A⁻, so [A⁻]/[HA] = 1 and log 1 = 0',
+  w:[['Half-way is always pH 7','pH 7 is not special here. Half-way sits in the buffer region, at the acid’s own pKa (4.74 for acetic acid).'],['The acid is half as strong there','Ka does not change during a titration. Only the amounts of HA and A⁻ change.'],['pH = pKa only at the equivalence point','At equivalence all the HA is gone, so the pH is set by A⁻ alone. pH = pKa needs equal HA and A⁻: half-way.']],
+  why:'pH = pKa + log([A⁻]/[HA]). At half-way, [A⁻] = [HA], so pH = pKa + log 1 = <b>pKa</b>. That is how a titration measures a pKa.'},
+ {id:'eqabove7',c:'1B',p:'Why is the pH above 7 at the equivalence point of CH₃COOH + NaOH?',a:'Only CH₃COO⁻ is left, and it is a weak base',
+  w:[['Extra NaOH is left over','At equivalence the mol of NaOH equal the mol of acid: none is left over yet. Past equivalence, there is.'],['The Na⁺ makes it basic','Na⁺ is a spectator: it takes no H⁺ and gives no OH⁻.'],['It isn’t: equivalence is always 7.00','Only strong acid + strong base gives 7.00. A weak acid leaves its conjugate base behind, which makes the solution basic.']],
+  why:'All the CH₃COOH has become CH₃COO⁻. It takes H⁺ from water: CH₃COO⁻ + H₂O ⇌ CH₃COOH + OH⁻, so the pH is <b>above 7</b> (about 8.7).'},
+ {id:'blood',c:'1B',p:'Acid from exercise gets into your blood, but the pH barely falls. Why?',a:'HCO₃⁻ catches the H⁺ to make H₂CO₃, and the lungs breathe out the CO₂',
+  w:[['Blood has no H⁺ to start with','Blood at pH 7.40 has [H⁺] = 4.0 × 10⁻⁸ M. The buffer keeps that number from changing much.'],['The H₂CO₃ catches the H⁺','H₂CO₃ is the acid of the pair: it gives H⁺. HCO₃⁻ is the part that catches it.'],['The extra H⁺ makes the blood neutral','Blood is slightly basic (7.35–7.45). Added H⁺ would push it toward acidosis if nothing caught it.']],
+  why:'H⁺ + HCO₃⁻ → H₂CO₃ → CO₂ + H₂O. The buffer turns a strong change into a small one, and breathing removes the CO₂.'}];
+function cardWhy(c,id){const pool=WHY.filter(x=>c==='1B'||x.c==='3A'),W=pool.find(x=>x.id===id)||pick(pool);
+ return mc({kind:'why',topic:'Why? (buffer ideas)',prompt:`❓ ${W.p}`,answer:W.a,wrong:W.w,whyId:W.id,hint:'Think about what each part of the buffer does: which one catches H₃O⁺, which one catches OH⁻.',why:W.why,method:'acid.buffer',video:'buffer'})}
+
+/* 🌊 Field Cases (v2.3): buffers outside the lab. Read the case (3 cards), then hold that real system's pH.
+   Each case's beaker is a real pair: pKa near the band, and about 8–12 leaks break it. */
+const phOf=h=>Number((-Math.log10(h)).toFixed(2));
+const FIELD_CASES=[
+ {id:'ocean',t:'Ocean acidification',icon:'🌊',pair:'carbonic',beaker:{type:'hh',pair:'carbonic',ha:20,a:1080,u:2e-5,V:0.1},band:[7.95,8.25],push:'H',
+  who:'The ocean soaks up about a quarter of the CO₂ we put in the air. Seawater is buffered by carbonic acid and bicarbonate: CO₂ + H₂O ⇌ H₂CO₃ ⇌ H⁺ + HCO₃⁻.',
+  goal:'Hold seawater at pH 7.95–8.25 while more CO₂ dissolves (H₃O⁺ keeps coming).',lesson:'The ocean’s HCO₃⁻ catches the H⁺ from CO₂, so the pH falls slowly. It still fell from about 8.2 to 8.1 since the 1800s, and the H⁺ also eats the CO₃²⁻ that shells are made of.',
+  cards:c=>{const shell=mc({kind:'field',topic:'Field: ocean shells',prompt:'🌊 Corals and clams build shells from CaCO₃, which needs CO₃²⁻. How does extra H⁺ in the ocean hurt them?',answer:'It turns CO₃²⁻ into HCO₃⁻, so less CO₃²⁻ is left for shells',
+    wrong:[['It turns HCO₃⁻ into CO₃²⁻','That takes H⁺ <b>away</b>. Extra H⁺ goes the other way: H⁺ + CO₃²⁻ → HCO₃⁻.'],['H⁺ makes the water too cold for shells','The problem is chemical, not temperature: H⁺ uses up carbonate ions.'],['It doesn’t: shells are made of CO₂','Shells are CaCO₃, made from Ca²⁺ and CO₃²⁻. The CO₃²⁻ is what the extra H⁺ takes.']],
+    hint:'CO₃²⁻ is a base. What does a base do with H⁺?',why:'CO₃²⁻ + H⁺ → HCO₃⁻. Each H⁺ the ocean takes in uses up a carbonate ion, so shells are harder to build and can even dissolve.',method:'acid.conj',video:'buffer'});
+   if(c!=='1B')return [mc({kind:'field',topic:'Field: CO₂ and pH',prompt:'🌊 More CO₂ dissolves in the ocean: CO₂ + H₂O ⇌ H₂CO₃ ⇌ H⁺ + HCO₃⁻. What happens to the pH?',answer:'It goes down: the equilibrium shifts right and makes more H⁺',
+     wrong:[['It goes up: CO₂ is a base','CO₂ makes carbonic acid in water. It is an acid, so it lowers the pH.'],['It stays the same: the ocean is too big to change','The buffer slows the change, but the ocean’s pH has already dropped from about 8.2 to 8.1.'],['It goes down because CO₂ is a strong acid','The pH does go down, but H₂CO₃ is a <b>weak</b> acid: most of it stays together.']],
+     hint:'Adding a reactant shifts an equilibrium to the right (Le Chatelier).',why:'More CO₂ pushes the equilibrium <b>right</b>: more H₂CO₃, then more H⁺. More H⁺ means a <b>lower</b> pH.',method:'eq.shift',video:'buffer'}),
+    {kind:'field',type:'num',topic:'Field: seawater pH',prompt:'🌊 A seawater sample has [H₃O⁺] = 7.9 × 10⁻⁹ M. What is its pH?',num:phOf(7.9e-9),dp:2,tol:0.015,hint:'pH = −log[H₃O⁺]. Two sig figs in the concentration → two decimal places in the pH.',why:'pH = −log(7.9 × 10⁻⁹) = <b>8.10</b>. Slightly basic, like most seawater today.',method:'acid.pH',video:'ph'},shell];
+   return [{kind:'field',type:'num',topic:'Field: what a 0.1 pH drop means',prompt:'🌊 Ocean pH fell from about <b>8.20</b> to <b>8.10</b>. By what percent did [H₃O⁺] go up? (2 sig figs)',num:26,sf:2,tol:0.03,unit:'%',
+     hint:'[H₃O⁺] = 10<sup>−pH</sup>. Divide the new [H₃O⁺] by the old one: 10<sup>−8.10</sup> / 10<sup>−8.20</sup> = 10<sup>0.10</sup>.',why:'10<sup>−8.10</sup> / 10<sup>−8.20</sup> = 10<sup>0.10</sup> = 1.26, so [H₃O⁺] went up by <b>26%</b>. A small change in pH is a big change in H₃O⁺, because the pH scale is a log scale.',method:'acid.pH',video:'ph'},
+    {kind:'field',type:'num',topic:'Field: seawater buffer ratio',prompt:'🌊 Using pKa 6.37 for H₂CO₃ / HCO₃⁻, what ratio [HCO₃⁻]/[H₂CO₃] gives seawater’s pH of 8.10? (2 sig figs)',num:10**(8.10-6.37),sf:2,tol:0.03,hint:'pH = pKa + log(base/acid), so the ratio is 10<sup>(pH − pKa)</sup>.',
+     why:'ratio = 10<sup>(8.10 − 6.37)</sup> = 10<sup>1.73</sup> = <b>54</b>. Seawater holds far more HCO₃⁻ than H₂CO₃, so it handles added acid (CO₂) much better than added base.',method:'acid.buffer',video:'buffer'},shell]}},
+ {id:'pool',t:'Swimming pool',icon:'🏊',pair:'hypo',beaker:{type:'hh',pair:'hypo',ha:22,a:18,u:1e-4,V:0.1},band:[7.20,7.80],push:'O',
+  who:'Pool chlorine is HClO (hypochlorous acid) and ClO⁻ (hypochlorite), a weak acid and its conjugate base. HClO kills germs far better than ClO⁻, so pools are kept at pH 7.2–7.8.',
+  goal:'Hold the pool at pH 7.20–7.80. Fresh bleach (NaClO) and splashing push it up (OH⁻ keeps coming).',lesson:'HClO / ClO⁻ (pKa 7.54) holds a pool near 7.5. Above about 7.8 most of the chlorine is ClO⁻, the weaker sanitizer, so pool owners add acid to bring the pH back down.',
+  cards:c=>{const fix=mc({kind:'field',topic:'Field: fixing a pool',prompt:'🏊 The test kit reads pH <b>8.2</b>, above the 7.2–7.8 range. What should go in the pool?',answer:'An acid, like sodium bisulfate or dilute HCl',
+    wrong:[['A base, like soda ash (Na₂CO₃)','A base raises the pH. 8.2 is already too high.'],['More water, to dilute it to 7','Diluting a buffered pool barely moves its pH: the HClO / ClO⁻ ratio stays the same.'],['Table salt (NaCl)','Na⁺ and Cl⁻ are spectators: they don’t change the pH.']],
+    hint:'Too high a pH needs something that lowers it.',why:'pH 8.2 is too basic: add <b>acid</b>. H₃O⁺ + ClO⁻ → HClO + H₂O turns ClO⁻ back into HClO, the form that kills germs.',method:'acid.buffer',video:'buffer'});
+   if(c!=='1B')return [mc({kind:'field',topic:'Field: pool chlorine pair',prompt:'🏊 In the pair HClO / ClO⁻, which one catches added OH⁻?',answer:'HClO, the weak acid',
+     wrong:[['ClO⁻, the conjugate base','ClO⁻ is a base: it catches H₃O⁺, not OH⁻.'],['Na⁺ from the bleach','Na⁺ is a spectator ion.'],['Cl⁻','Cl⁻ is not part of this pair, and it is a spectator anyway.']],
+     hint:'An acid gives H⁺, so it can cancel OH⁻.',why:'<b>HClO + OH⁻ → ClO⁻ + H₂O</b>. The weak acid catches the base.',method:'acid.conj',video:'buffer'}),
+    {kind:'field',type:'num',topic:'Field: pool pH from [OH⁻]',prompt:'🏊 Pool water has [OH⁻] = 3.2 × 10⁻⁷ M. What is its pH?',num:Number((14-Number((-Math.log10(3.2e-7)).toFixed(2))).toFixed(2)),poh:phOf(3.2e-7),dp:2,tol:0.015,hint:'pOH = −log[OH⁻], then pH = 14.00 − pOH.',
+     why:`pOH = −log(3.2 × 10⁻⁷) = ${phOf(3.2e-7).toFixed(2)}<br>pH = 14.00 − ${phOf(3.2e-7).toFixed(2)} = <b>${(14-phOf(3.2e-7)).toFixed(2)}</b>: inside the 7.2–7.8 range.`,method:'acid.pH',video:'ph'},fix];
+   const r=10**(7.80-7.54);return [{kind:'field',type:'num',topic:'Field: pool ratio',prompt:'🏊 HClO has pKa 7.54. At pH <b>7.80</b>, what is the ratio [ClO⁻]/[HClO]? (2 sig figs)',num:r,sf:2,tol:0.03,hint:'ratio = 10<sup>(pH − pKa)</sup>.',why:`ratio = 10<sup>(7.80 − 7.54)</sup> = 10<sup>0.26</sup> = <b>1.8</b>. More ClO⁻ than HClO already.`,method:'acid.buffer',video:'buffer'},
+    {kind:'field',type:'num',topic:'Field: how much is HClO',prompt:`🏊 At pH 7.80 the ratio [ClO⁻]/[HClO] is 1.8. What <b>percent</b> of the pool’s chlorine is HClO, the germ-killing form? (2 sig figs)`,num:100/(1+r),sf:2,tol:0.03,unit:'%',hint:'For every 1 HClO there are 1.8 ClO⁻. HClO is 1 part out of 1 + 1.8.',
+     why:`HClO = 1 / (1 + 1.8) = 0.35 → <b>35%</b>. At pH 7.5 it would be about half. That is why a pool above 7.8 needs acid.`,method:'acid.buffer',video:'buffer'},fix]}},
+ {id:'pickle',t:'Safe pickles',icon:'🥒',pair:'acetic',beaker:{type:'hh',pair:'acetic',ha:40,a:9,u:1e-4,V:0.1},band:[3.60,4.60],push:'O',
+  who:'Home-canned pickles must stay at pH 4.6 or lower: below that, the bacteria that make botulism toxin can’t grow. The vinegar in the brine is a CH₃COOH / CH₃COO⁻ buffer.',
+  goal:'Keep the brine at pH 3.60–4.60. The cucumbers are low in acid, so they push the pH up (OH⁻ keeps coming).',lesson:'The CH₃COOH in vinegar catches the base from the vegetables, keeping the brine under pH 4.6. That is why canning recipes never cut the vinegar.',
+  cards:c=>{const who=mc({kind:'field',topic:'Field: what holds the brine',prompt:'🥒 The vegetables push the brine toward a higher pH. Which part of the vinegar buffer stops that?',answer:'CH₃COOH, which catches OH⁻',
+    wrong:[['CH₃COO⁻, which catches OH⁻','CH₃COO⁻ is a base: it catches H₃O⁺, not OH⁻.'],['The salt (NaCl) in the brine','Na⁺ and Cl⁻ are spectators.'],['The water in the brine','Water doesn’t hold a pH: it only changes the volume.']],
+    hint:'Something that pushes the pH up acts like a base. What catches a base?',why:'<b>CH₃COOH + OH⁻ → CH₃COO⁻ + H₂O</b>. The weak acid catches it.',method:'acid.conj',video:'buffer'});
+   if(c!=='1B')return [mc({kind:'field',topic:'Field: safe or not',prompt:'🥒 Two jars of pickles: jar A is pH 3.9, jar B is pH 5.1. Which is safe to store on a shelf?',answer:'Jar A (pH 3.9)',
+     wrong:[['Jar B (pH 5.1)','5.1 is above 4.6: not acidic enough to stop botulism bacteria.'],['Both: pickles are always safe','Only if the pH is 4.6 or lower. Too little vinegar leaves the jar unsafe.'],['Neither: safe food must be pH 7','Neutral food is <b>less</b> safe here. The acid is what protects pickles.']],
+     hint:'Safe means pH 4.6 or lower: more acidic.',why:'pH 3.9 is below 4.6: acidic enough. Jar B is not.',method:'acid.pH',video:'ph'}),
+    {kind:'field',type:'num',topic:'Field: brine pH',prompt:'🥒 A brine has [H₃O⁺] = 1.3 × 10⁻⁴ M. What is its pH?',num:phOf(1.3e-4),dp:2,tol:0.015,hint:'pH = −log[H₃O⁺].',why:`pH = −log(1.3 × 10⁻⁴) = <b>${phOf(1.3e-4).toFixed(2)}</b>: under 4.6, so it is safe.`,method:'acid.pH',video:'ph'},who];
+   return [{kind:'field',type:'num',topic:'Field: brine pH (Henderson–Hasselbalch)',prompt:'🥒 A brine is 0.40 M CH₃COOH and 0.10 M CH₃COO⁻ (pKa 4.74). What is its pH?',num:Number((4.74+Math.log10(0.25)).toFixed(2)),dp:2,tol:0.015,hint:'pH = pKa + log([A⁻]/[HA]), base over acid.',
+     why:`pH = 4.74 + log(0.10 / 0.40) = 4.74 − 0.60 = <b>${(4.74+Math.log10(0.25)).toFixed(2)}</b>: safe.`,method:'acid.buffer',video:'buffer'},
+    {kind:'field',type:'num',topic:'Field: brine ratio',prompt:'🥒 What ratio [CH₃COO⁻]/[CH₃COOH] gives a brine of pH 4.20? (pKa 4.74, 2 sig figs)',num:10**(4.20-4.74),sf:2,tol:0.03,hint:'ratio = 10<sup>(pH − pKa)</sup>.',why:'ratio = 10<sup>(4.20 − 4.74)</sup> = 10<sup>−0.54</sup> = <b>0.29</b>: about 3.5 times as much acid as acetate.',method:'acid.buffer',video:'buffer'},who]}},
+ {id:'cells',t:'Keeping cells alive (PBS)',icon:'🧫',pair:'phos',beaker:{type:'hh',pair:'phos',ha:30,a:52,u:1e-4,V:0.1},band:[7.20,7.60],push:'H',
+  who:'Biology labs rinse living cells in PBS, phosphate-buffered saline, at pH 7.4. Working cells make lactic acid, which would kill them if the pH dropped.',
+  goal:'Hold the PBS at pH 7.20–7.60 while the cells release acid (H₃O⁺ keeps coming).',lesson:'H₂PO₄⁻ / HPO₄²⁻ (pKa 7.21) is the buffer inside your own cells too. HPO₄²⁻ caught the acid the cells made.',
+  cards:c=>{const pickP=mc({kind:'field',topic:'Field: pick the buffer',prompt:'🧫 Which pair would you use to hold cells at pH 7.4?',answer:'H₂PO₄⁻ / HPO₄²⁻ (pKa 7.21)',
+    wrong:[['CH₃COOH / CH₃COO⁻ (pKa 4.74)','4.74 is far more than 1 unit from 7.4: one part would be almost gone.'],['NH₄⁺ / NH₃ (pKa 9.25)','9.25 is almost 2 units away from 7.4, and ammonia is toxic to cells.'],['HCl / Cl⁻','HCl is a strong acid: Cl⁻ takes no H⁺, so this is not a buffer.']],
+    hint:'Pick the pKa closest to 7.4.',why:'pKa 7.21 is within 0.2 of 7.4, so both parts are present: <b>phosphate</b>.',method:'acid.buffer',video:'buffer'});
+   const catchP=mc({kind:'field',topic:'Field: what catches lactic acid',prompt:'🧫 The cells release lactic acid (H⁺). Which part of the phosphate buffer catches it?',answer:'HPO₄²⁻',
+    wrong:[['H₂PO₄⁻','H₂PO₄⁻ is the acid of the pair: it catches OH⁻, not H⁺.'],['Na⁺ from the salt','Na⁺ is a spectator.'],['Cl⁻ from the saline','Cl⁻ is a spectator: its acid, HCl, is strong.']],
+    hint:'The base of the pair catches acid.',why:'<b>HPO₄²⁻ + H⁺ → H₂PO₄⁻</b>. The base of the pair catches the acid.',method:'acid.conj',video:'buffer'});
+   if(c!=='1B')return [pickP,catchP,{kind:'field',type:'num',topic:'Field: PBS pH',prompt:'🧫 A PBS sample has [H₃O⁺] = 4.0 × 10⁻⁸ M. What is its pH?',num:phOf(4.0e-8),dp:2,tol:0.015,hint:'pH = −log[H₃O⁺].',why:`pH = −log(4.0 × 10⁻⁸) = <b>${phOf(4.0e-8).toFixed(2)}</b>.`,method:'acid.pH',video:'ph'}];
+   return [pickP,{kind:'field',type:'num',topic:'Field: PBS ratio',prompt:'🧫 With pKa 7.21, what ratio [HPO₄²⁻]/[H₂PO₄⁻] gives pH 7.40? (2 sig figs)',num:10**(7.40-7.21),sf:2,tol:0.03,hint:'ratio = 10<sup>(pH − pKa)</sup>.',why:'ratio = 10<sup>(7.40 − 7.21)</sup> = 10<sup>0.19</sup> = <b>1.5</b>.',method:'acid.buffer',video:'buffer'},catchP]}},
+ {id:'tank',t:'Fish tank',icon:'🐠',pair:'carbonic',beaker:{type:'hh',pair:'carbonic',ha:10,a:68,u:1e-4,V:0.1},band:[6.80,7.60],push:'H',
+  who:'In a fish tank, bacteria turn fish waste (ammonia) into nitric acid, so the water slowly turns acidic. Fish keepers add baking soda, NaHCO₃: the HCO₃⁻ buffers the tank.',
+  goal:'Hold the tank at pH 6.80–7.60 while the bacteria make acid (H₃O⁺ keeps coming).',lesson:'HCO₃⁻ from baking soda catches the acid: HCO₃⁻ + H⁺ → H₂CO₃ → CO₂ + H₂O. When the HCO₃⁻ runs out, the tank’s pH crashes, so keepers test it every week.',
+  cards:c=>{const soda=mc({kind:'field',topic:'Field: what buffers the tank',prompt:'🐠 Which kitchen chemical raises a fish tank’s buffer against acid?',answer:'Baking soda, NaHCO₃',
+    wrong:[['Vinegar, CH₃COOH','Vinegar is an acid: it adds H⁺, the problem itself.'],['Table salt, NaCl','Na⁺ and Cl⁻ are spectators: they take no H⁺.'],['Sugar','Sugar’s –OH groups are covalent: it is neither an acid nor a base.']],
+    hint:'You need a weak base that takes H⁺.',why:'NaHCO₃ gives <b>HCO₃⁻</b>, a weak base: HCO₃⁻ + H⁺ → H₂CO₃. It catches the acid.',method:'acid.conj',video:'buffer'});
+   if(c!=='1B')return [soda,mc({kind:'field',topic:'Field: nitric acid in the tank',prompt:'🐠 The bacteria make nitric acid, HNO₃. Which ion from it does the tank’s buffer have to catch?',answer:'H₃O⁺',
+     wrong:[['NO₃⁻','NO₃⁻ is the anion of a strong acid: a spectator. It doesn’t change the pH.'],['OH⁻','HNO₃ is an acid: it makes H₃O⁺, not OH⁻.'],['Nothing: HNO₃ is a weak acid','HNO₃ is on the strong-acid list: it ionizes 100%.']],
+     hint:'HNO₃ is a strong acid: HNO₃ + H₂O → H₃O⁺ + NO₃⁻.',why:'HNO₃ breaks apart 100% into <b>H₃O⁺</b> and NO₃⁻. NO₃⁻ is a spectator; the H₃O⁺ is what HCO₃⁻ catches.',method:'acid.strong',video:'strength'}),
+    {kind:'field',type:'num',topic:'Field: tank pH',prompt:'🐠 The tank water has [H₃O⁺] = 6.3 × 10⁻⁸ M. What is its pH?',num:phOf(6.3e-8),dp:2,tol:0.015,hint:'pH = −log[H₃O⁺].',why:`pH = −log(6.3 × 10⁻⁸) = <b>${phOf(6.3e-8).toFixed(2)}</b>: good for most freshwater fish.`,method:'acid.pH',video:'ph'}];
+   return [soda,{kind:'field',type:'num',topic:'Field: tank pH (Henderson–Hasselbalch)',prompt:'🐠 The tank has 2.4 mmol/L HCO₃⁻ and 0.30 mmol/L H₂CO₃ (pKa 6.37). What is its pH?',num:Number((6.37+Math.log10(8)).toFixed(2)),dp:2,tol:0.015,hint:'pH = pKa + log([HCO₃⁻]/[H₂CO₃]).',why:`pH = 6.37 + log(2.4 / 0.30) = 6.37 + log 8 = <b>${(6.37+Math.log10(8)).toFixed(2)}</b>.`,method:'acid.buffer',video:'buffer'},
+    mc({kind:'field',topic:'Field: tank capacity',prompt:'🐠 A 100 L tank has 2.4 mmol/L HCO₃⁻, so 240 mmol in all. Over a month the bacteria make 300 mmol of H⁺. What happens if no baking soda is added?',answer:'The HCO₃⁻ runs out and the pH crashes',
+     wrong:[['The pH holds: buffers never fail','A buffer can only take as much H⁺ as it has HCO₃⁻: 240 mmol here. 300 mmol is more than that.'],['The pH goes up','Added acid never raises the pH.'],['The H₂CO₃ catches the extra H⁺','H₂CO₃ is the acid of the pair: it gives H⁺, it doesn’t take it.']],
+     hint:'Compare the mmol of H⁺ coming in with the mmol of HCO₃⁻ there to catch it.',why:'240 mmol HCO₃⁻ catches 240 mmol H⁺. The other <b>60 mmol</b> has nothing to catch it, so the pH drops fast: the buffer’s capacity is gone.',method:'acid.buffer',video:'buffer'})]}}];
+const FIELD={};FIELD_CASES.forEach(F=>FIELD[F.id]=F);
+function fieldSteps(c,id){const F=FIELD[id]||pick(FIELD_CASES);return F.cards(c)}
+function cardField(c,id){const s=fieldSteps(c,id);return pick(s)}
+function fieldLevels(c){return FIELD_CASES.map((F,i)=>{const acid=F.push==='H',w=i%2?[acid?'H5O1':'O5H1',acid?'H7O2':'O7H2',acid?'H8O2':'O8H2']:[acid?'H6O1':'O6H1',acid?'H8O2':'O8H2'];
+ return {id:'fc-'+F.id,t:F.t,field:F.id,course:c,learn:false,waves:w,builds:2,perWave:1,speed:44,gap:.9,blasts:0,blastN:6,card:'pick',gate:[],star3:2,refill:false,kinds:['acid','base','pair'],beaker:F.beaker,band:F.band,
+  tip:`${F.icon} ${F.goal}`}})}
+
+/* ✏️ Sketch it first (v2.3): before a Titration Run the student drags 4 points (start, half-way, equivalence, past it) to predict the curve.
+   Graded after the run, against the real curve, with a reason for each point. */
+const SK_PTS=[['start','Start'],['half','Half-way'],['eq','Equivalence'],['past','Past it']];
+function skTruth(T){const B=titrBeaker(T),N=T.N,s=T.kind==='wb'?-1:1;return [0,N/2,N,1.5*N].map(k=>Number(phAfter(B,s*k).toFixed(2)))}
+function skGrade(T,g){const tr=skTruth(T),wb=T.kind==='wb',p=PAIR[T.pid],TOL=[0.8,0.8,1.0,1.0];
+ return SK_PTS.map(([k,l],i)=>{const v=g[i],t=tr[i],seven=k==='eq'&&(wb?v>=6.7:v<=7.3),ok=Math.abs(v-t)<=TOL[i]&&!seven,lo=v<t;   /* 7 at equivalence is the classic slip: never "close" */let why;
+  if(ok)why=`Close: the real curve read ${t.toFixed(2)}.`;
+  else if(k==='start')why=wb?(lo?`A weak base starts basic, about ${t.toFixed(2)}: it is a base before any HCl goes in.`:`Too high: that is how a strong base starts. A weak base only partly reacts with water: about ${t.toFixed(2)}.`)
+   :(lo?`Too low: that is how a strong acid starts (pH about 1). A weak acid only partly ionizes: about ${t.toFixed(2)}.`:`Too high: before any NaOH it is still an acid, so it starts well below 7, about ${t.toFixed(2)}.`);
+  else if(k==='half')why=`At half-way, [${wb?'B':'A⁻'}] = [${wb?'BH⁺':'HA'}], so pH = pKa${wb?' of BH⁺':''}: ${t.toFixed(2)} here (${p.acid}). It sits in the flat buffer region.`;
+  else if(k==='eq')why=wb?(v>=6.7?`Equivalence is not 7 here: only ${p.acid} is left, a weak acid, so the pH is <b>below</b> 7 (about ${t.toFixed(2)}).`:`Too low: the drop passes through about ${t.toFixed(2)}. It levels off lower only after equivalence.`)
+   :(v<=7.3?`Equivalence is not 7 here: only ${p.base} is left, a weak base, so the pH is <b>above</b> 7 (about ${t.toFixed(2)}).`:`Too high: the jump passes through about ${t.toFixed(2)}. It levels off higher only after equivalence.`);
+  else why=wb?`Past equivalence, extra HCl sets the pH: it levels off low, about ${t.toFixed(2)}.`:`Past equivalence, extra NaOH sets the pH: it levels off high, about ${t.toFixed(2)}.`;
+  return {k,l,v,t,ok,why}})}
+
 /* 🎓 Final Exam (v2.2): 15 timed questions, ACS style (four choices). Typed cards turn into choices whose wrong answers are the usual slips. */
-const FINAL_POOL={'3A':['acid','base','pair','sa','sb','neut','ph','ph','ph','dil','ind','bench','abg','pair','base'],'1B':['pka','ratio','hh','hh','cap','pair','ice','ice','eqpt','eqpt','ind','bench','dil','abg','hh']},FINAL_SEC=90;
+const FINAL_POOL={'3A':['acid','base','pair','sa','sb','neut','ph','ph','ph','dil','ind','bench','abg','why','field'],'1B':['pka','ratio','hh','hh','cap','pair','ice','ice','eqpt','field','ind','bench','dil','abg','why']},FINAL_SEC=90;
 const AREAS=[{t:'Acids, bases and buffer pairs',k:['acid','base','pair','sa','sb'],go:{'3A':['learn','l-pair'],'1B':['learn','b-pka']}},{t:'pH math',k:['ph','neut'],go:{'3A':['learn','l-lab'],'1B':['learn','b-ratio']}},
  {t:'Henderson–Hasselbalch',k:['hh','hhAdd','ratio','pka'],go:{'3A':['learn','l-pair'],'1B':['learn','b-ratio']}},{t:'Buffer capacity and dilution',k:['cap','dil'],go:{'3A':['learn','l-cap'],'1B':['learn','b-cap']}},
  {t:'Equilibrium pH, titrations and indicators',k:['ice','eqpt','ind','titr'],go:{'3A':['lab'],'1B':['learn','b-titr']}},{t:'Making a buffer',k:['bench'],go:{'3A':['lab'],'1B':['learn','b-spec']}},
- {t:'Blood gases',k:['abg'],go:{'3A':['er','er-copd'],'1B':['er','er-copd']}}];
+ {t:'Blood gases',k:['abg'],go:{'3A':['er','er-copd'],'1B':['er','er-copd']}},{t:'Buffer ideas (Why?)',k:['why'],go:{'3A':['learn','l-beaker'],'1B':['learn','b-cap']}},{t:'Buffers in the real world',k:['field'],go:{'3A':['field','fc-ocean'],'1B':['field','fc-ocean']}}];
 const areaOf=k=>AREAS.find(a=>a.k.includes(k==='hhAdd'?'hh':k))||AREAS[0];
 function numTxt(v,q){let s;if(q.dp!=null)s=v.toFixed(q.dp);else{const sf=q.sf||3,a=Math.abs(v);if(v!==0&&(a<1e-3||a>=1000)){const e=Math.floor(Math.log10(a)+1e-9);s=(v/10**e).toFixed(sf-1)+' × 10'+supN(e)}else s=v.toPrecision(sf)}return s+(q.unit?' '+q.unit:'')}
 /* one Final Exam card: four choices (a few cards have three: draw again) */

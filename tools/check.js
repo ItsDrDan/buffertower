@@ -20,7 +20,7 @@ return {KW,PAIRS,PAIR,pKa2,SUBST,SUB,STRONG_ANION,BAD_PAIRS,parseSp,isConjPair,c
  phAfter,phCurve,waterTwin,cardPredict,waveCount,waveNet,endlessWave,WEAK,RAIN_V,
  cardInd,cardDil,cardDilStrong,cardBench,INDICATORS,molarMass,benchOf,titrSetup,SQUIRT,TITR_ACIDS,TITR_BASES,titrBeaker,titrMax,dipPH,H3PO4_KA,cardICE,cardEqPt,cardIndTitr,specHolds,specMin,SPEC_AMTS,MISCON,misTag,LAB,
  SHOP,buyBuild,upgradeTower,refillPaid,upCost,
- POLY,titrDown,ABG_CASES,ABG_DX,abgMake,abgPH,abgSteps,cardABG,cardABGpH,SETS,setCards,FINAL_POOL,finalCard,AREAS,areaOf,toMC,numTxt,erLevels,REV:null,
+ POLY,titrDown,ABG_CASES,ABG_DX,abgMake,abgPH,abgSteps,cardABG,cardABGpH,SETS,setCards,FINAL_POOL,finalCard,AREAS,areaOf,toMC,numTxt,erLevels,WHY,cardWhy,FIELD_CASES,fieldLevels,skTruth,skGrade,newBeaker,REV:null,
  setRng:f=>{RNG=f},mulberry};`)();
 let fails = 0; const bad = m => { fails++; if (fails < 60) console.log('  ✗ ' + m); };
 const near = (a, b, t) => Math.abs(a - b) <= t;
@@ -261,9 +261,22 @@ console.log('5e. v2.2: carbonate and glycine runs, blood gases, assignable sets,
   for (const id in K.SETS) for (const c of K.SETS[id].c ? [K.SETS[id].c] : ['3A', '1B']) { const a = K.setCards(id, c), b = K.setCards(id, c); if (a.length !== 10) bad('set ' + id + ' has ' + a.length);
     if (a.map(q => q.prompt + (q.answer || q.num)).join() !== b.map(q => q.prompt + (q.answer || q.num)).join()) bad('set ' + id + ' ' + c + ' is not the same each time'); }
   for (const c of ['3A', '1B']) { if (K.FINAL_POOL[c].length !== 15) bad('final pool ' + c); for (const k of K.FINAL_POOL[c]) if (!K.AREAS.some(a => a.k.includes(k))) bad('final kind with no topic: ' + k);
-    for (const a of K.AREAS) { const g = a.go[c]; if (g && g[0] === 'learn' && !K.LEVELS[c].learn.some(l => l.id === g[1])) bad('review link to a missing lesson: ' + c + ' ' + g[1]); if (g && g[0] === 'er' && !K.erLevels(c).some(l => l.id === g[1])) bad('review link to a missing case'); }
+    for (const a of K.AREAS) { const g = a.go[c]; if (g && g[0] === 'learn' && !K.LEVELS[c].learn.some(l => l.id === g[1])) bad('review link to a missing lesson: ' + c + ' ' + g[1]); if (g && g[0] === 'er' && !K.erLevels(c).some(l => l.id === g[1])) bad('review link to a missing case'); if (g && g[0] === 'field' && !K.fieldLevels(c).some(l => l.id === g[1])) bad('review link to a missing field case'); }
     for (let i = 0; i < 300; i++) for (const k of K.FINAL_POOL[c]) { const q0 = K.cardFor(k, c, { exact: 1 }), q = q0.type === 'mc' ? K.finalCard(k, c) : K.toMC(q0); if (q.options.length !== 4 || new Set(q.options).size !== 4 || !q.options.includes(q.answer)) { bad(`toMC ${c} ${k}: ${q.options}`); continue; }
       if (q0.type === 'num') { if (q.answer !== K.numTxt(q0.num, q0)) bad('toMC answer text'); for (const o of q.options) if (o !== q.answer && !q.whyNot[o]) bad('toMC choice with no reason'); } } } }
+
+console.log('5f. Why? cards, Field Cases, sketch grading (v2.3)');
+{ const mcOK = (q, tag) => { if (q.type === 'mc') { if (q.options.length !== 4 || new Set(q.options).size !== 4 || !q.options.includes(q.answer)) bad(tag + ' options'); for (const o of q.options) if (o !== q.answer && !(q.whyNot[o] || '').length) bad(tag + ' wrong choice with no reason: ' + o); }
+    else if (q.type === 'num') { if (!Number.isFinite(q.num) || (q.dp == null && !q.sf)) bad(tag + ' number'); const m = K.toMC(q); if (m.options.length < 3 || !m.options.includes(m.answer)) bad(tag + ' toMC'); } else bad(tag + ' type ' + q.type); if (!q.why || !q.hint) bad(tag + ' needs a hint and a why'); };
+  const ids = new Set(); for (const W of K.WHY) { if (ids.has(W.id)) bad('why id twice ' + W.id); ids.add(W.id); if (W.w.length !== 3 || W.w.some(([o, r]) => o === W.a || !r)) bad('why ' + W.id); }
+  for (const c of ['3A', '1B']) { const seen = new Set(); for (let i = 0; i < 200; i++) { const q = K.cardWhy(c); seen.add(q.whyId); mcOK(q, 'why ' + c); if (c === '3A' && K.WHY.find(x => x.id === q.whyId).c !== '3A') bad('a 1B why card in 3A'); }
+    if (seen.size !== K.WHY.filter(x => c === '1B' || x.c === '3A').length) bad('why pool not all reached ' + c);
+    for (const F of K.FIELD_CASES) { const cs = F.cards(c); if (cs.length !== 3) bad(`field ${F.id} ${c}: ${cs.length} cards`); cs.forEach((q, i) => mcOK(q, `field ${F.id} ${c} #${i + 1}`)); }
+    for (const l of K.fieldLevels(c)) { const B = K.newBeaker(l), ph = K.beakerPH(B); if (!(ph > l.band[0] && ph < l.band[1])) bad(`${l.id} starts at pH ${ph.toFixed(2)}, outside its band`); if (K.pKa2(K.PAIR[l.beaker.pair]) < l.band[0] - 1.6 || K.pKa2(K.PAIR[l.beaker.pair]) > l.band[1] + 1.6) bad(l.id + ': pKa far from the band'); } }
+  for (const kind of ['wa', 'wb']) for (let s = 1; s <= 40; s++) { const T = K.titrSetup(s, kind), tr = K.skTruth(T);
+    if (kind === 'wa' ? !(tr[0] < tr[1] && tr[1] < tr[2] && tr[2] < tr[3] && tr[2] > 7) : !(tr[0] > tr[1] && tr[1] > tr[2] && tr[2] > tr[3] && tr[2] < 7)) bad(`sketch truth not in order ${kind} ${s}: ${tr}`);
+    if (K.skGrade(T, tr).some(g => !g.ok)) bad('sketch: the true curve does not grade as close');
+    const g7 = K.skGrade(T, [7, 7, 7, 7]); if (g7[2].ok || !/not 7/.test(g7[2].why)) bad('sketch: pH 7 at equivalence should get the "not 7" reason'); if (g7.some(g => !g.why)) bad('sketch: a point with no reason'); } }
 
 console.log('6–7. Levels');
 const ids = new Set();
@@ -366,6 +379,7 @@ for (const c of ['3A', '1B']) for (const g of ['learn', 'siege']) for (const l o
   if (wins < 16) bad(`${c} ${l.id}: the bot won only ${wins}/20`);
 }
 for (const c of ['3A', '1B']) for (const l of K.erLevels(c)) { let wins = 0; for (let s = 1; s <= 20; s++) if (bot(l, s).state === 'win') wins++; rows.push(`  ${c} er    ${l.id.padEnd(16)} wins ${String(wins).padStart(2)}/20`); if (wins < 16) bad(`${c} ${l.id}: the bot won only ${wins}/20`); }
+for (const c of ['3A', '1B']) for (const l of K.fieldLevels(c)) { let wins = 0; for (let s = 1; s <= 20; s++) if (bot(l, s).state === 'win') wins++; rows.push(`  ${c} field ${l.id.padEnd(16)} wins ${String(wins).padStart(2)}/20`); if (wins < 16) bad(`${c} ${l.id}: the bot won only ${wins}/20`); }
 console.log(rows.join('\n'));
 console.log(fails ? `\n${fails} problem(s)` : '\nAll checks passed.');
 process.exit(fails ? 1 : 0);

@@ -217,13 +217,28 @@ body.proj .app{max-width:none;padding-left:2vw;padding-right:2vw}body.proj .main
 body.proj #stage .ov{position:fixed;inset:0;z-index:60;border-radius:0;align-items:center}body.proj .stage.ovopen{z-index:60}
 body.proj .ov .box{max-width:760px;max-height:94vh}body.proj .ov .prompt{font-size:22px}body.proj .ov p{font-size:18px}body.proj .nopt{font-size:20px;min-height:66px}body.proj .nfb{font-size:17px}body.proj .wprev{font-size:15px}
 body.proj .nopts{counter-reset:o}body.proj .nopt:before{counter-increment:o;content:counter(o,upper-alpha) ")  ";color:#7b5cc4;font-weight:900}
+/* v2.3: sketch, particle zoom, own sets, Class Battle (projector + phone) */
+.stage .skcv,.skcv{cursor:ns-resize;touch-action:none}.skrows{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 12px;margin:8px 0}.skrow{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px}.skrow span{min-width:86px}.skrow input{flex:1;min-width:0;min-height:32px;accent-color:#e07b22}.skrow b{min-width:30px;text-align:right;font-variant-numeric:tabular-nums}
+.sknote{background:#fff6ec;border:2px solid #f3c99a;border-radius:12px;padding:10px 12px;margin:10px 0;text-align:left;font-size:14px}.sknote ul{margin:6px 0 0;padding-left:18px}.sknote li{margin:4px 0}
+.beakbtn{position:absolute;transform:translate(-50%,-50%);border:0;background:transparent;border-radius:18px;cursor:zoom-in;padding:0;z-index:1}.beakbtn:focus-visible{outline:3px solid #2f6fd0;outline-offset:2px}
+.zwrap{margin:6px 0}.stage .zcv,.zcv{position:static;inset:auto;display:block;width:100%;height:230px;border-radius:12px}body.proj .stage .zcv{height:340px}.zread{font-size:15px;margin:6px 0;min-height:2.6em;font-variant-numeric:tabular-nums}.zbtns{display:flex;flex-wrap:wrap;gap:8px}.zbtns button{flex:1 1 110px;min-height:46px}
+.ownh{margin:16px 0 4px}.ownhead{display:flex;flex-wrap:wrap;gap:8px 14px;margin:6px 0}.ownhead label{display:flex;align-items:center;gap:6px;font-weight:800}.ownhead select,.ownhead input{min-height:42px;border:2px solid #cfdbe6;border-radius:10px;padding:4px 8px;font:inherit;max-width:100%}
+.ownlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 14px;margin:6px 0}.ownrow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;border-bottom:1px solid #eef2f6;padding:3px 0}.ownrow input{width:58px;min-height:40px;border:2px solid #cfdbe6;border-radius:10px;text-align:center;font:inherit;font-weight:800}
+.ownn{font-weight:800;margin:6px 0}.ownurl code{display:block;word-break:break-all;background:#f3f6f9;border-radius:8px;padding:8px;font-size:13px}
+.btjoin{display:flex;flex-wrap:wrap;gap:16px;align-items:center}.btqr{width:180px;max-width:42vw;background:#fff;border-radius:12px}.btqr svg{display:block;width:100%;height:auto}.btcode{font-size:clamp(40px,8vw,76px);font-weight:900;letter-spacing:.12em;margin:4px 0;color:#2d3341}.btwho{font-size:16px}
+.btopts{display:grid;gap:8px;margin:10px 0}.btopt{position:relative;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 12px;border:2px solid #dfe6ee;border-radius:12px;padding:10px 12px;background:#fff;overflow:hidden}.btopt i{font-style:normal;font-weight:900;font-size:1.2em;background:#2d3341;color:#fff;border-radius:8px;padding:2px 9px}
+.btopt .btbar{grid-column:1/-1;height:8px;background:#eef2f6;border-radius:6px;overflow:hidden}.btopt .btbar b{display:block;height:100%;width:0;background:#8b9bb0;transition:width .6s}.btopt small{font-weight:800;font-variant-numeric:tabular-nums}
+.btopt.right{border-color:#3aa55d;background:#eefaf1}.btopt.right .btbar b{background:#3aa55d}.btopt.wrong{border-color:#e0524a}.btopt.wrong .btbar b{background:#e0524a}.btstat{font-weight:800;font-size:1.1em;font-variant-numeric:tabular-nums}
+body.btphone>*:not(#btPhone){display:none!important}body.btphone{background:#f4f7fa}.btphone[hidden]{display:none}.btp{max-width:560px;margin:0 auto;padding:18px 16px 40px;font-size:17px}.btp-k{font-weight:900;color:#5a6b78;margin:0 0 12px}.btp-big{font-size:1.5em;font-weight:900;margin:18px 0}.btp-t{font-weight:800;color:#6b7884;margin:0}
+.btp .num{width:100%;min-height:52px;font-size:20px;margin:6px 0}.btp .dd-btn{width:100%;min-height:52px;font-size:18px}.btp-l{font-weight:800}.btp-opts{display:grid;gap:10px;margin:12px 0}.btp-opts .nopt{min-height:58px;text-align:left;font-size:17px}.btp-opts .nopt i{font-style:normal;font-weight:900;margin-right:6px}.btp-class{font-weight:800;margin-top:14px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="https://itsdrdan.github.io/games/brand/itsdrdan.css">
 </head><body>
+<div id="btPhone" class="btphone" hidden></div>
 <div class="toast" id="toast" role="status"></div>
 <div class="app">
-<div class="projbar" id="projBar" hidden><b>📽️ Class siege</b><span>Read each card aloud. The class calls out A, B, C or D (or press A–D). Nothing is saved.</span><button type="button" class="dd-btn-quiet" id="projRep">📋 Class report</button><a href="#" id="projExit">Exit</a></div>
+<div class="projbar" id="projBar" hidden><b>📽️ Class siege</b><span>Read each card aloud. The class calls out A, B, C or D (or press A–D). Nothing is saved.</span><button type="button" class="dd-btn-quiet" id="projBat">📡 Class Battle</button><button type="button" class="dd-btn-quiet" id="projRep">📋 Class report</button><a href="#" id="projExit">Exit</a></div>
 <section class="hero"><div>
  <span class="badge">🛡️ Acids, Bases &amp; Buffers • ItsDrDan • CHEM 3A • 1B</span>
  <h1><span class="a">Buffer</span> <span class="b">Tower Defense</span></h1>
@@ -243,7 +258,7 @@ body.proj .nopts{counter-reset:o}body.proj .nopt:before{counter-increment:o;cont
  <li>Each catch turns HA into A⁻ (or back). A tower that runs out of one side lets that kind through: <b>buffer capacity</b>.</li>
  <li>💥 Blasts are strong acids or bases: they cancel what is on the tube, and anything extra falls into the beaker.</li>
  <li>A wrong pick costs nothing but a star, and it tells you why it’s wrong.</li>
- <li>Teachers: <a href="?project&amp;mode=daily">📽️ Class siege</a> runs one big board on the projector. The class calls out each card’s answer; nothing is saved.</li>
+ <li>Teachers: <a href="?project&amp;mode=daily">📽️ Class siege</a> runs one big board on the projector. The class calls out each card’s answer; nothing is saved. On it, <b>📡 Class Battle</b> sends each card to the students’ phones (they join with a code) and needs 60% of the class right to build.</li>
  <li>Teachers: <a href="#" id="setsLink">📋 Assignable sets</a>: send a link and everyone gets the same 10 questions; the scores show in your class report.</li></ul></details></div>
 <nav class="modes dd-modes-wide" id="modes" aria-label="Choose a mode"></nav>
 <div class="main">
@@ -268,7 +283,7 @@ body.proj .nopts{counter-reset:o}body.proj .nopt:before{counter-increment:o;cont
   <div class="sidecol"><div class="curvebox" id="curveBox"><div class="cvh"><b>📈 pH curve</b><small id="curveTxt"></small><button type="button" class="cvtabbtn" id="cvTabBtn" aria-expanded="false" aria-controls="cvTab">📋 Table</button></div><canvas id="curve" role="img" aria-label="pH curve of the beaker"></canvas><div class="cvtab" id="cvTab" hidden></div>
     <p class="cvl"><span><i class="k1"></i>this beaker</span><span id="cvWater"><i class="k2"></i>plain water</span><span><i class="k3"></i>band</span><span><i class="k4"></i>now</span></p></div>
    <div class="opts"><button type="button" class="dd-btn-quiet" id="speedBtn" aria-pressed="false">⏩ Fast</button><button type="button" class="dd-btn-quiet" id="sndBtn" aria-pressed="true">🔊 Sound</button></div>
-   <div class="viewopts" id="viewOpts"><label>🎨 <select id="indSel" aria-label="Indicator in the beaker"></select></label><button type="button" class="dd-btn-quiet" id="cbBtn" aria-pressed="false">👁️ Color-safe</button><button type="button" class="dd-btn-quiet" id="liteBtn" aria-pressed="false">🪶 Light mode</button></div><p class="tip" id="indTip"></p>
+   <div class="viewopts" id="viewOpts"><label>🎨 <select id="indSel" aria-label="Indicator in the beaker"></select></label><button type="button" class="dd-btn-quiet" id="cbBtn" aria-pressed="false">👁️ Color-safe</button><button type="button" class="dd-btn-quiet" id="liteBtn" aria-pressed="false">🪶 Light mode</button><button type="button" class="dd-btn-quiet" id="zoomBtn">🔬 Zoom</button></div><p class="tip" id="indTip"></p>
    <div class="legend" aria-label="What the pieces are"><span><i style="background:#e5544b">+</i>H₃O⁺ (acid)</span><span><i style="background:#3d7fd6">−</i>OH⁻ (base)</span><span><i style="background:#f4c9a0;color:#8a4b12">HA</i>Weak acid (¼ H₃O⁺)</span><span><i style="background:#25569b">X</i>Boss: many OH⁻</span><span><i style="background:#9cc9ef;color:#1d4f86;font-size:9.5px">NH₃</i>Weak base (¼ OH⁻)</span><span><i style="background:#8fd0f5;color:#1d5a8c;font-size:10px">💧</i>Rain: 10 mL water</span><span><i data-k="acid" style="background:#f29a44">A</i>Acid tower</span><span><i data-k="base" style="background:#2f9e94">B</i>Base tower</span><span><i data-k="pair" style="background:#8b6bd0">⇄</i>Buffer tower</span><span><i style="background:#b9c2cb;font-size:10px">Na</i>Spectator</span></div>
    <h3>📜 Reaction log</h3><ol class="log" id="log"></ol><p class="tip" id="sideTip"></p></div>
  </div>
