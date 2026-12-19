@@ -226,6 +226,7 @@ body.proj .nopts{counter-reset:o}body.proj .nopt:before{counter-increment:o;cont
 .ownh{margin:16px 0 4px}.ownhead{display:flex;flex-wrap:wrap;gap:8px 14px;margin:6px 0}.ownhead label{display:flex;align-items:center;gap:6px;font-weight:800}.ownhead select,.ownhead input{min-height:42px;border:2px solid #cfdbe6;border-radius:10px;padding:4px 8px;font:inherit;max-width:100%}
 .ownlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 14px;margin:6px 0}.ownrow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;border-bottom:1px solid #eef2f6;padding:3px 0}.ownrow input{width:58px;min-height:40px;border:2px solid #cfdbe6;border-radius:10px;text-align:center;font:inherit;font-weight:800}
 .ownn{font-weight:800;margin:6px 0}
+#speedBtn.auto{background:#fff4d6;border-color:#e3b341}#speedBtn.auto::after{content:' ⏩ auto';font-size:.85em;color:#8a5a00}
 .btjoinf{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:800;font-size:14px}.btjoinf input{width:7.5em;min-height:44px;font:inherit;font-size:16px;text-transform:uppercase;letter-spacing:.08em;text-align:center;border:2px solid #cfdbe6;border-radius:10px}.btjoinf button{min-height:44px}
 .btopt span{font-size:1.15em;font-weight:800}body.proj .btopt span{font-size:1.6em}body.proj .btopt i{font-size:1.5em}
 .ownbtns{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}.ownbtns button{flex:1 1 180px}.ownbtns a{font-weight:800}
@@ -263,6 +264,7 @@ body.btphone>*:not(#btPhone){display:none!important}body.btphone{background:#f4f
  <li>🟠 Acid towers catch OH⁻. 🔵 Base towers catch H₃O⁺. 🟣 Buffer towers catch both.</li>
  <li>Each catch turns HA into A⁻ (or back). A tower that runs out of one side lets that kind through: <b>buffer capacity</b>.</li>
  <li>💥 Blasts are strong acids or bases: they cancel what is on the tube, and anything extra falls into the beaker.</li>
+ <li>⏩ When no tower can catch what is left and you have no build, refill or blast, the wave speeds up on its own (the ⏩ Fast button says “auto”).</li>
  <li>A wrong pick costs nothing but a star, and it tells you why it’s wrong.</li>
  <li>Teachers: <a href="?project&amp;mode=daily">📽️ Class siege</a> runs one big board on the projector. The class calls out each card’s answer; nothing is saved. On it, <b>📡 Class Battle</b> sends each card to the students’ phones (they join with a code) and needs 60% of the class right to build.</li>
  <li>Teachers: <a href="#" id="setsLink">📋 Assignable sets</a>: send a link and everyone gets the same 10 questions; the scores show in your class report.</li></ul></details></div>
@@ -1074,7 +1076,7 @@ function phNow(G){return G.B?beakerPH(G.B):7}
 function inBand(G,ph){const [lo,hi]=G.band;return ph>=lo-1e-9&&ph<=hi+1e-9}
 /* one tick. Returns a list of events for the page to draw: spawn, catch (tower can't: dry), leak, wave, win, fail */
 function step(G,dt){const ev=[];if(G.state!=='wave')return ev;G.t+=dt;
- if(G.spawn.length){G.spawnT-=dt;if(G.spawnT<=0){const k=G.spawn.shift();G.cr.push({id:++G.uid,k,d:G.def.titr||G.def.sandbox?PLEN-70:G.def.spec?PLEN-260:0,dead:0,wob:(G.uid*37)%100/100,n:k==='X'?G.def.boss:1});G.spawnT=G.gap;ev.push({k:'spawn'})}}
+ if(G.spawn.length){G.spawnT-=dt;if(G.spawnT<=0){const k=G.spawn.shift();G.cr.push({id:++G.uid,k,d:crStart(G),dead:0,wob:(G.uid*37)%100/100,n:k==='X'?G.def.boss:1});G.spawnT=G.gap;ev.push({k:'spawn'})}}
  for(const c of G.cr){if(c.dead)continue;c.d+=G.speed*dt*(c.k==='Na'||c.k==='Cl'?.8:c.k==='W'||c.k==='B'?.7:c.k==='X'?.5:c.k==='D'?.9:1);
   if(c.d>=PLEN){c.dead=1;if(c.k==='D'){const ph0=phNow(G);G.B.V+=RAIN_V;G.rain=(G.rain||0)+1;ev.push({k:'rain',c,ph0,ph:phNow(G)})}else if(c.k==='H'||c.k==='O'||c.k==='W'||c.k==='X'||c.k==='B'){const acid=c.k==='H'||c.k==='W',amt=c.k==='W'||c.k==='B'?WEAK:c.n;leak(G.B,acid?'H':'O',amt);G.net+=acid?-amt:amt;
     G.leaks+=c.k==='X'?c.n:1;G.waveLeaks++;if(c.k==='H'||c.k==='W')G.leakH++;else G.leakO+=c.k==='X'?c.n:1;const ph=phNow(G);ev.push({k:'leak',c,ph})}else ev.push({k:'spect',c})}}
@@ -1090,6 +1092,20 @@ function step(G,dt){const ev=[];if(G.state!=='wave')return ev;G.t+=dt;
  if(!G.spawn.length&&!G.cr.length){G.wave++;G.score+=50;let got=0;if(G.def.shop){got=5+(G.waveLeaks?0:5);G.coins+=got}G.waveLeaks=0;for(const p in G.towers)G.towers[p].dryNote=0;
   if(G.wave>=G.nWaves){G.state='win';ev.push({k:'win'})}else{G.state='prep';G.builds+=G.def.perWave;ev.push({k:'wave',n:G.wave,coins:got})}}
  return ev}
+/* ⏩ auto fast-forward: true while a wave runs and nothing can change how it ends. No tower can still reach a creature
+   it has stock for, and the player has no build, refill, credit or blast that could help. Spectators and rain count as "nothing to catch". */
+const PAD_LAST=PADS.map(([px,py])=>{let last=-1;for(let d=0;d<=PLEN;d+=2){const [x,y]=posAt(d);if(Math.hypot(x-px,y-py)<=RANGE)last=d}return last});
+function crStart(G){return G.def.titr||G.def.sandbox?PLEN-70:G.def.spec?PLEN-260:0}
+function ffHopeless(G){const d=G.def;if(G.state!=='wave'||d.titr||d.sandbox||!(d.kinds&&d.kinds.length))return false;
+ const live=G.cr.filter(c=>!c.dead).map(c=>({k:c.k,d:c.d})),d0=crStart(G),rest=live.concat(G.spawn.map(k=>({k,d:d0})));
+ const react=rest.filter(c=>'HOWXB'.includes(c.k));if(!react.length)return true;
+ const isBase=k=>k==='O'||k==='X'||k==='B',reach=(pad,c)=>PAD_LAST[pad]>=0&&c.d<=PAD_LAST[pad];
+ for(const pad in G.towers){const T=G.towers[pad];if(react.some(c=>reach(pad,c)&&(isBase(c.k)?T.ha>=1:T.a>=1)))return false}
+ if(G.blasts>=1&&react.some(c=>c.k==='H'||c.k==='O'||c.k==='X'))return false;
+ const shop=d.shop?G.coins:-1,canBuild=G.builds>=1||shop>=SHOP.build,canFix=(d.refill&&G.builds>=1)||shop>=SHOP.refill;
+ for(let pad=0;pad<PADS.length;pad++){const T=G.towers[pad];if(!T&&!canBuild)continue;if(T&&!canFix)continue;if(react.some(c=>reach(pad,c)))return false}
+ return true}
+const FF_RATE=4;
 function stars(G){if(G.state!=='win')return 0;return 1+(G.wrong<=1&&!G.shown?1:0)+(G.def.spec?(G.lean?1:0):G.leaks<=G.def.star3?1:0)}
 /*CORE-END*/
 
@@ -1133,7 +1149,7 @@ const TOUR_STEPS=[['#coursePick','Pick your class. CHEM 1B adds Henderson–Hass
  ['#meter','The beaker’s pH. Keep it inside the band or the level is lost.'],
  ['#curveBox','The pH curve: the purple line is how this beaker’s pH changes as acid or base gets in; the dashed line is plain water. The red dot is where you are now. 📋 Table lists the same numbers as a table.'],
  ['#viewOpts','🎨 Pick the beaker’s indicator: does it change color inside your band? 👁️ Color-safe switches the towers to colors that are easy to tell apart. 🪶 Light mode turns off extra effects so older phones run smoothly (it turns on by itself on a slow phone). 🔬 Zoom (or tap the beaker) shows the buffer one particle at a time. Under the beaker, the indicator’s color is named in words.'],
- ['#actRow','Start each wave here. 💡 Hint shows where to build. 💥 Blast is a strong acid or base: powerful, but extra overshoots.'],
+ ['#actRow','Start each wave here. 💡 Hint shows where to build. 💥 Blast is a strong acid or base: powerful, but extra overshoots. ⏩ If nothing on the board can catch what is left and you have nothing to build, the wave fast-forwards to the beaker.'],
  ['.sidecol','The reaction log shows every catch as an equation.'],['#refPanel','Reference: towers, strong acids and bases, the pH math and Dr. Dan’s method cards.'],['#journey','Your XP, level, 🔥 day streak, skill bars (⭐ = mastered) and badges.'],['#joinF','📡 In class, your teacher may run a Class Battle on the big screen. Type the code here (or scan the QR code) to answer each tower card on your phone.'],['#classBoard','🏆 Class board: join with your class code to compare today’s Daily Siege and this week’s waves. You choose to join; only a nickname shows.']];
 
 /* ================================ ENGINE ================================ */
@@ -1501,7 +1517,7 @@ function pop(x,y,col,n){if(RM||S.lite)return;for(let i=0;i<(n||8);i++){const a=M
 /* ---------- loop ---------- */
 function loop(ts){requestAnimationFrame(loop);if(document.hidden){S.last=ts;return}const G=S.G;let dt=Math.min(.05,(ts-(S.last||ts))/1000);S.last=ts;
  if(S.lite)S.fx.shake=0;else if(ui.liteAuto!==0&&!PROJ&&G&&G.state==='wave'&&!S.paused&&!S.ov&&!S.off){const P=S.perf=S.perf||{n:0,t:0};P.n++;P.t+=dt;if(P.n>=90){if(P.t/P.n>1/28)setLite(true,true);S.perf={n:0,t:0}}}
- if(G&&G.state==='wave'&&!S.paused&&!S.ov&&!document.hidden){let t=dt*(S.fast?2:1);while(t>0){const h=Math.min(.025,t);t-=h;onEvents(step(G,h));if(G.state!=='wave')break}hudLive()}
+ if(G&&G.state!=='wave'&&S.mmsg===FF_MSG)ffNote(G,false);if(G&&G.state==='wave'&&!S.paused&&!S.ov&&!document.hidden){const ff=ffHopeless(G);ffNote(G,ff);let t=dt*(ff?FF_RATE:S.fast?2:1);while(t>0){const h=Math.min(.025,t);t-=h;onEvents(step(G,h));if(G.state!=='wave')break}hudLive()}
  for(const p in (G&&G.towers)||{})if(G.towers[p].fx>0)G.towers[p].fx=Math.max(0,G.towers[p].fx-dt*4);
  S.acc=(S.acc||0)+dt;if((S.ov||S.off)&&S.acc<.08)return;draw(S.acc);S.acc=0}
 if(window.IntersectionObserver)new IntersectionObserver(es=>{const v=es[0].isIntersecting;S.off=!v;if(!v&&S.G&&S.G.state==='wave'&&!S.paused&&!S.ov){S.paused=true;hud();toast('⏸ Paused: the board scrolled away.')}},{threshold:.25}).observe($('stage'));
@@ -2214,6 +2230,10 @@ function btPDraw(S2){const P=$('btPhone'),pub=S2.pub,me=S2.me;let h=`<p class="b
 
 /* ---------- wiring ---------- */
 $('mainBtn').onclick=mainTap;$('blastBtn').onclick=blastTap;$('playHint').onclick=playHint;
+/* ⏩ say once a wave why it sped up; the Fast button lights while it runs */
+const FF_MSG='⏩ Nothing can catch these: fast-forwarding';
+function ffNote(G,ff){const b=$('speedBtn');b.classList.toggle('auto',ff);if(!ff){if(S.mmsg===FF_MSG)meter('');return}if(S.mmsg!==FF_MSG)meter(FF_MSG);
+ if(G.ffWave===G.wave)return;G.ffWave=G.wave;log('⏩ No tower on the board can catch what is left, and you have no build, refill or blast that could: the wave fast-forwarded to the beaker.')}
 $('speedBtn').onclick=()=>{S.fast=!S.fast;$('speedBtn').setAttribute('aria-pressed',S.fast)};
 $('sndBtn').setAttribute('aria-pressed',SND);$('sndBtn').onclick=()=>{SND=!SND;ui.snd=SND;saveUI();$('sndBtn').setAttribute('aria-pressed',SND);$('sndBtn').textContent=SND?'🔊 Sound':'🔇 Sound';if(SND)ac()};
 document.addEventListener('pointerdown',()=>ac(),{once:true});

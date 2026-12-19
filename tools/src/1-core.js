@@ -770,7 +770,7 @@ function phNow(G){return G.B?beakerPH(G.B):7}
 function inBand(G,ph){const [lo,hi]=G.band;return ph>=lo-1e-9&&ph<=hi+1e-9}
 /* one tick. Returns a list of events for the page to draw: spawn, catch (tower can't: dry), leak, wave, win, fail */
 function step(G,dt){const ev=[];if(G.state!=='wave')return ev;G.t+=dt;
- if(G.spawn.length){G.spawnT-=dt;if(G.spawnT<=0){const k=G.spawn.shift();G.cr.push({id:++G.uid,k,d:G.def.titr||G.def.sandbox?PLEN-70:G.def.spec?PLEN-260:0,dead:0,wob:(G.uid*37)%100/100,n:k==='X'?G.def.boss:1});G.spawnT=G.gap;ev.push({k:'spawn'})}}
+ if(G.spawn.length){G.spawnT-=dt;if(G.spawnT<=0){const k=G.spawn.shift();G.cr.push({id:++G.uid,k,d:crStart(G),dead:0,wob:(G.uid*37)%100/100,n:k==='X'?G.def.boss:1});G.spawnT=G.gap;ev.push({k:'spawn'})}}
  for(const c of G.cr){if(c.dead)continue;c.d+=G.speed*dt*(c.k==='Na'||c.k==='Cl'?.8:c.k==='W'||c.k==='B'?.7:c.k==='X'?.5:c.k==='D'?.9:1);
   if(c.d>=PLEN){c.dead=1;if(c.k==='D'){const ph0=phNow(G);G.B.V+=RAIN_V;G.rain=(G.rain||0)+1;ev.push({k:'rain',c,ph0,ph:phNow(G)})}else if(c.k==='H'||c.k==='O'||c.k==='W'||c.k==='X'||c.k==='B'){const acid=c.k==='H'||c.k==='W',amt=c.k==='W'||c.k==='B'?WEAK:c.n;leak(G.B,acid?'H':'O',amt);G.net+=acid?-amt:amt;
     G.leaks+=c.k==='X'?c.n:1;G.waveLeaks++;if(c.k==='H'||c.k==='W')G.leakH++;else G.leakO+=c.k==='X'?c.n:1;const ph=phNow(G);ev.push({k:'leak',c,ph})}else ev.push({k:'spect',c})}}
@@ -786,5 +786,19 @@ function step(G,dt){const ev=[];if(G.state!=='wave')return ev;G.t+=dt;
  if(!G.spawn.length&&!G.cr.length){G.wave++;G.score+=50;let got=0;if(G.def.shop){got=5+(G.waveLeaks?0:5);G.coins+=got}G.waveLeaks=0;for(const p in G.towers)G.towers[p].dryNote=0;
   if(G.wave>=G.nWaves){G.state='win';ev.push({k:'win'})}else{G.state='prep';G.builds+=G.def.perWave;ev.push({k:'wave',n:G.wave,coins:got})}}
  return ev}
+/* ⏩ auto fast-forward: true while a wave runs and nothing can change how it ends. No tower can still reach a creature
+   it has stock for, and the player has no build, refill, credit or blast that could help. Spectators and rain count as "nothing to catch". */
+const PAD_LAST=PADS.map(([px,py])=>{let last=-1;for(let d=0;d<=PLEN;d+=2){const [x,y]=posAt(d);if(Math.hypot(x-px,y-py)<=RANGE)last=d}return last});
+function crStart(G){return G.def.titr||G.def.sandbox?PLEN-70:G.def.spec?PLEN-260:0}
+function ffHopeless(G){const d=G.def;if(G.state!=='wave'||d.titr||d.sandbox||!(d.kinds&&d.kinds.length))return false;
+ const live=G.cr.filter(c=>!c.dead).map(c=>({k:c.k,d:c.d})),d0=crStart(G),rest=live.concat(G.spawn.map(k=>({k,d:d0})));
+ const react=rest.filter(c=>'HOWXB'.includes(c.k));if(!react.length)return true;
+ const isBase=k=>k==='O'||k==='X'||k==='B',reach=(pad,c)=>PAD_LAST[pad]>=0&&c.d<=PAD_LAST[pad];
+ for(const pad in G.towers){const T=G.towers[pad];if(react.some(c=>reach(pad,c)&&(isBase(c.k)?T.ha>=1:T.a>=1)))return false}
+ if(G.blasts>=1&&react.some(c=>c.k==='H'||c.k==='O'||c.k==='X'))return false;
+ const shop=d.shop?G.coins:-1,canBuild=G.builds>=1||shop>=SHOP.build,canFix=(d.refill&&G.builds>=1)||shop>=SHOP.refill;
+ for(let pad=0;pad<PADS.length;pad++){const T=G.towers[pad];if(!T&&!canBuild)continue;if(T&&!canFix)continue;if(react.some(c=>reach(pad,c)))return false}
+ return true}
+const FF_RATE=4;
 function stars(G){if(G.state!=='win')return 0;return 1+(G.wrong<=1&&!G.shown?1:0)+(G.def.spec?(G.lean?1:0):G.leaks<=G.def.star3?1:0)}
 /*CORE-END*/

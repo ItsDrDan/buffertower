@@ -39,7 +39,7 @@ const TOUR_STEPS=[['#coursePick','Pick your class. CHEM 1B adds Henderson–Hass
  ['#meter','The beaker’s pH. Keep it inside the band or the level is lost.'],
  ['#curveBox','The pH curve: the purple line is how this beaker’s pH changes as acid or base gets in; the dashed line is plain water. The red dot is where you are now. 📋 Table lists the same numbers as a table.'],
  ['#viewOpts','🎨 Pick the beaker’s indicator: does it change color inside your band? 👁️ Color-safe switches the towers to colors that are easy to tell apart. 🪶 Light mode turns off extra effects so older phones run smoothly (it turns on by itself on a slow phone). 🔬 Zoom (or tap the beaker) shows the buffer one particle at a time. Under the beaker, the indicator’s color is named in words.'],
- ['#actRow','Start each wave here. 💡 Hint shows where to build. 💥 Blast is a strong acid or base: powerful, but extra overshoots.'],
+ ['#actRow','Start each wave here. 💡 Hint shows where to build. 💥 Blast is a strong acid or base: powerful, but extra overshoots. ⏩ If nothing on the board can catch what is left and you have nothing to build, the wave fast-forwards to the beaker.'],
  ['.sidecol','The reaction log shows every catch as an equation.'],['#refPanel','Reference: towers, strong acids and bases, the pH math and Dr. Dan’s method cards.'],['#journey','Your XP, level, 🔥 day streak, skill bars (⭐ = mastered) and badges.'],['#joinF','📡 In class, your teacher may run a Class Battle on the big screen. Type the code here (or scan the QR code) to answer each tower card on your phone.'],['#classBoard','🏆 Class board: join with your class code to compare today’s Daily Siege and this week’s waves. You choose to join; only a nickname shows.']];
 
 /* ================================ ENGINE ================================ */
@@ -407,7 +407,7 @@ function pop(x,y,col,n){if(RM||S.lite)return;for(let i=0;i<(n||8);i++){const a=M
 /* ---------- loop ---------- */
 function loop(ts){requestAnimationFrame(loop);if(document.hidden){S.last=ts;return}const G=S.G;let dt=Math.min(.05,(ts-(S.last||ts))/1000);S.last=ts;
  if(S.lite)S.fx.shake=0;else if(ui.liteAuto!==0&&!PROJ&&G&&G.state==='wave'&&!S.paused&&!S.ov&&!S.off){const P=S.perf=S.perf||{n:0,t:0};P.n++;P.t+=dt;if(P.n>=90){if(P.t/P.n>1/28)setLite(true,true);S.perf={n:0,t:0}}}
- if(G&&G.state==='wave'&&!S.paused&&!S.ov&&!document.hidden){let t=dt*(S.fast?2:1);while(t>0){const h=Math.min(.025,t);t-=h;onEvents(step(G,h));if(G.state!=='wave')break}hudLive()}
+ if(G&&G.state!=='wave'&&S.mmsg===FF_MSG)ffNote(G,false);if(G&&G.state==='wave'&&!S.paused&&!S.ov&&!document.hidden){const ff=ffHopeless(G);ffNote(G,ff);let t=dt*(ff?FF_RATE:S.fast?2:1);while(t>0){const h=Math.min(.025,t);t-=h;onEvents(step(G,h));if(G.state!=='wave')break}hudLive()}
  for(const p in (G&&G.towers)||{})if(G.towers[p].fx>0)G.towers[p].fx=Math.max(0,G.towers[p].fx-dt*4);
  S.acc=(S.acc||0)+dt;if((S.ov||S.off)&&S.acc<.08)return;draw(S.acc);S.acc=0}
 if(window.IntersectionObserver)new IntersectionObserver(es=>{const v=es[0].isIntersecting;S.off=!v;if(!v&&S.G&&S.G.state==='wave'&&!S.paused&&!S.ov){S.paused=true;hud();toast('⏸ Paused: the board scrolled away.')}},{threshold:.25}).observe($('stage'));
@@ -1120,6 +1120,10 @@ function btPDraw(S2){const P=$('btPhone'),pub=S2.pub,me=S2.me;let h=`<p class="b
 
 /* ---------- wiring ---------- */
 $('mainBtn').onclick=mainTap;$('blastBtn').onclick=blastTap;$('playHint').onclick=playHint;
+/* ⏩ say once a wave why it sped up; the Fast button lights while it runs */
+const FF_MSG='⏩ Nothing can catch these: fast-forwarding';
+function ffNote(G,ff){const b=$('speedBtn');b.classList.toggle('auto',ff);if(!ff){if(S.mmsg===FF_MSG)meter('');return}if(S.mmsg!==FF_MSG)meter(FF_MSG);
+ if(G.ffWave===G.wave)return;G.ffWave=G.wave;log('⏩ No tower on the board can catch what is left, and you have no build, refill or blast that could: the wave fast-forwarded to the beaker.')}
 $('speedBtn').onclick=()=>{S.fast=!S.fast;$('speedBtn').setAttribute('aria-pressed',S.fast)};
 $('sndBtn').setAttribute('aria-pressed',SND);$('sndBtn').onclick=()=>{SND=!SND;ui.snd=SND;saveUI();$('sndBtn').setAttribute('aria-pressed',SND);$('sndBtn').textContent=SND?'🔊 Sound':'🔇 Sound';if(SND)ac()};
 document.addEventListener('pointerdown',()=>ac(),{once:true});

@@ -21,6 +21,7 @@ return {KW,PAIRS,PAIR,pKa2,SUBST,SUB,STRONG_ANION,BAD_PAIRS,parseSp,isConjPair,c
  cardInd,cardDil,cardDilStrong,cardBench,INDICATORS,molarMass,benchOf,titrSetup,SQUIRT,TITR_ACIDS,TITR_BASES,titrBeaker,titrMax,dipPH,H3PO4_KA,cardICE,cardEqPt,cardIndTitr,specHolds,specMin,SPEC_AMTS,MISCON,misTag,LAB,
  SHOP,buyBuild,upgradeTower,refillPaid,upCost,
  POLY,titrDown,ABG_CASES,ABG_DX,abgMake,abgPH,abgSteps,cardABG,cardABGpH,SETS,setCards,FINAL_POOL,finalCard,AREAS,areaOf,toMC,numTxt,erLevels,WHY,cardWhy,FIELD_CASES,fieldLevels,skTruth,skGrade,newBeaker,REV:null,
+ ffHopeless,PAD_LAST,FF_RATE,
  setRng:f=>{RNG=f},mulberry};`)();
 let fails = 0; const bad = m => { fails++; if (fails < 60) console.log('  ✗ ' + m); };
 const near = (a, b, t) => Math.abs(a - b) <= t;
@@ -380,6 +381,22 @@ for (const c of ['3A', '1B']) for (const g of ['learn', 'siege']) for (const l o
 }
 for (const c of ['3A', '1B']) for (const l of K.erLevels(c)) { let wins = 0; for (let s = 1; s <= 20; s++) if (bot(l, s).state === 'win') wins++; rows.push(`  ${c} er    ${l.id.padEnd(16)} wins ${String(wins).padStart(2)}/20`); if (wins < 16) bad(`${c} ${l.id}: the bot won only ${wins}/20`); }
 for (const c of ['3A', '1B']) for (const l of K.fieldLevels(c)) { let wins = 0; for (let s = 1; s <= 20; s++) if (bot(l, s).state === 'win') wins++; rows.push(`  ${c} field ${l.id.padEnd(16)} wins ${String(wins).padStart(2)}/20`); if (wins < 16) bad(`${c} ${l.id}: the bot won only ${wins}/20`); }
+console.log('6. v2.3.2: auto fast-forward when nothing can catch what is left');
+{ const L = K.LEVELS['3A'].siege.find(l => l.kinds.includes('acid') && !l.shop) || K.LEVELS['3A'].siege[0];
+  const mk = (wave, o) => { const G = K.newGame(Object.assign({}, L, { waves: [wave], refill: !!(o && o.refill) }), 3); G.builds = 0; G.blasts = 0; K.startWave(G); Object.assign(G, o || {}); return G; };
+  const t = (want, G, msg) => { if (K.ffHopeless(G) !== want) bad('fast-forward: ' + msg + ' should be ' + want); };
+  t(true, mk('O6'), 'no towers, no builds, no blasts');
+  t(false, mk('O6', { builds: 1 }), 'a build left');
+  t(false, mk('O6', { blasts: 1 }), 'a blast left with OH⁻ coming');
+  t(true, mk('B8', { blasts: 1 }), 'a blast left but only weak NH₃ coming (blasts cannot hit it)');
+  t(true, mk('S6'), 'only spectators left');
+  { const G = mk('O6'); K.placeTower(G, 0, 'acid', 'acetic'); t(false, G, 'a full acid tower ahead of OH⁻'); G.towers[0].ha = 0; G.towers[0].a = 5; t(true, G, 'a dry acid tower (no HA) and only OH⁻'); G.spawn = ['H']; t(false, G, 'a dry acid tower can still catch H₃O⁺ with its A⁻'); }
+  { const G = mk('O6', { refill: true }); K.placeTower(G, 0, 'acid', 'acetic'); G.towers[0].ha = 0; G.towers[0].a = 5; G.builds = 1; t(false, G, 'a refill could help'); }
+  { const G = mk('O2'); K.placeTower(G, 0, 'acid', 'acetic'); G.spawn = []; G.cr = [{ id: 1, k: 'O', d: K.PLEN - 4, dead: 0, n: 1 }]; t(true, G, 'OH⁻ already past every pad'); G.builds = 1; t(true, G, 'OH⁻ past every pad, even with a build'); }
+  { const T = K.LEVELS['1B'].learn.find(l => l.titr); const G = K.newGame(T, 1); G.B = K.titrBeaker(K.titrSetup(1, T.titr)); G.band = T.band; K.startWave(G); t(false, G, 'a Titration Run'); }
+  if (!(K.PAD_LAST.every(x => x > 0 && x < K.PLEN))) bad('every pad reaches the path');
+  /* the result never changes once hopeless: play a hopeless wave to the end at FF_RATE */
+  { const G = mk('O3W2S2'); let flips = 0; for (let i = 0; i < 4000 && G.state === 'wave'; i++) { if (!K.ffHopeless(G)) flips++; K.step(G, 0.025 * K.FF_RATE); } if (flips) bad('hopeless wave stopped being hopeless ' + flips + ' times'); if (G.state === 'wave') bad('hopeless wave never ended'); } }
 console.log(rows.join('\n'));
 console.log(fails ? `\n${fails} problem(s)` : '\nAll checks passed.');
 process.exit(fails ? 1 : 0);
