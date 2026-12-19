@@ -21,7 +21,8 @@ window.__ans=()=>{const c=S.card;if(!c||c.done)return false;const q=c.q;
  else{document.getElementById('numIn').value=q.dp!=null?q.num.toFixed(q.dp):q.num.toPrecision(q.sf);cardCheck()}
  const go=document.getElementById('cGo');const r=go&&go.getBoundingClientRect();window.__goOK=!!go&&r.width>0&&r.right<=innerWidth+1&&r.left>=-1;go.click();return true};
 window.__wide=()=>document.documentElement.scrollWidth<=innerWidth+1;
-window.__ovFits=()=>{if(!S.ov)return true;const r=document.getElementById('ovBox').getBoundingClientRect();return r.width>0&&r.left>=-1&&r.right<=innerWidth+1};`;
+window.__ovBad=[];window.__ovFits=()=>{if(!S.ov)return true;const bx=document.getElementById('ovBox'),r=bx.getBoundingClientRect();let ok=r.width>0&&r.left>=-1&&r.right<=innerWidth+1;if(document.documentElement.scrollWidth>innerWidth+1){ok=false;__ovBad.push(S.ov+': page wider than screen')}
+ bx.querySelectorAll('a,button,input,select').forEach(e=>{const q=e.getBoundingClientRect();if(!q.width||getComputedStyle(e).visibility==='hidden')return;if(q.left<r.left-1||q.right>r.right+1){ok=false;__ovBad.push(S.ov+': '+(e.id||e.textContent.trim().slice(0,20))+' sticks out')}if(innerWidth<700&&/INPUT|SELECT/.test(e.tagName)&&e.type!=='range'&&e.type!=='checkbox'&&parseFloat(getComputedStyle(e).fontSize)<16){ok=false;__ovBad.push(S.ov+': '+(e.id||e.type)+' under 16px (iOS zoom)')}});return ok};`;
 
 async function run() {
   const browser = await chromium.launch();
@@ -79,7 +80,7 @@ async function run() {
       if(!/pOH/.test(document.getElementById('nfb').textContent)||!document.querySelector('#nfb .coach'))return 'no coach after the 3rd pOH slip';if(!__ovFits())return 'coach too wide';ovHide();
       if('${course}'==='1B'){for(const [k,id] of [['wb','b-titr2'],['dip','b-titr3'],['carb','b-titr4'],['gly','b-titr5']]){S.mode='learn';S.lv=LEVELS['1B'].learn.findIndex(l=>l.titr===k);buildModes();buildLv();loadLevel();document.getElementById('goBtn').click();if(S.ov==='sketch')document.getElementById('skGo').click();if(S.ov)ovHide();const G=S.G,t=S.titr;
           if(!t||t.kind!==k)return 'titration '+k+' not set up';if(/Infinity/.test(document.getElementById('hud').textContent))return k+' HUD says Infinity';let n=0;while(n++<60&&G.wave*SQUIRT<t.max){mainTap();for(let i=0;i<400&&G.state==='wave';i++)onEvents(step(G,.025))}
-          if(!/HCl|NaOH/.test(document.getElementById('curveTxt').textContent))return k+' curve text';document.getElementById('blastBtn').click();let g=0,pt=0;while(S.card&&g++<12){if(!__ovFits())return k+' card too wide';if(S.card.q.type==='pt'){pt++;const h=document.getElementById('ptCv').getBoundingClientRect().height;if(h<120||h>320)return k+' tap curve height '+h}__ans()}if(pt<2)return k+' tap cards '+pt;
+          if(!/HCl|NaOH/.test(document.getElementById('curveTxt').textContent))return k+' curve text';document.getElementById('blastBtn').click();let g=0,pt=0;while(S.card&&g++<12){if(!__ovFits())return k+' card too wide: '+__ovBad.slice(-3).join(' | ');if(S.card.q.type==='pt'){pt++;const h=document.getElementById('ptCv').getBoundingClientRect().height;if(h<120||h>320)return k+' tap curve height '+h}__ans()}if(pt<2)return k+' tap cards '+pt;
           if(S.ov!=='end')return k+' run did not finish: '+S.ov;if(!J.learn['1B:'+id])return k+' lesson not marked done';ovHide()}
         S.mode='learn';S.lv=LEVELS['1B'].learn.findIndex(l=>l.spec);buildModes();buildLv();loadLevel();document.getElementById('goBtn').click();let g=0;while(S.card&&g++<4)__ans();
         const am=[...document.querySelectorAll('#ovBox .amts .kind')];if(am.length!==6)return 'spec amounts '+am.length;if(!__ovFits())return 'spec amounts too wide';am[5].click();if(!S.G.spec||S.G.spec.amt!==12)return 'spec amount not set';
@@ -117,6 +118,7 @@ async function run() {
       document.getElementById('setsLink').click();document.querySelector('#ownList input').value='2';document.querySelector('#ownList input').dispatchEvent(new Event('input'));document.getElementById('ownT').value='Quiz <b>1</b>';document.getElementById('ownMake').click();
       const u=document.querySelector('#ownOut code');if(!u||!/own=acid2/.test(u.textContent)||/<b>/.test(u.textContent))return 'own link: '+(u&&u.textContent);if(!__ovFits())return 'own form too wide';ovHide();return true})()`);
     ok(v23 === true, tag + ': v2.3 ' + v23);
+    { const jf = await page.evaluate(`(()=>{const f=document.getElementById('joinF'),i=document.getElementById('joinIn');if(!f||!i)return 'no join box';const r=f.getBoundingClientRect();if(r.right>innerWidth+1)return 'join box too wide';if(parseFloat(getComputedStyle(i).fontSize)<16)return 'join input under 16px';i.value='a';f.requestSubmit();if(!/code/.test(document.getElementById('joinMsg').textContent))return 'short code message';return true})()`); ok(jf === true, tag + ': join box ' + jf); }
     if (course === '1B') { const sk = await page.evaluate(`(()=>{if(S.ov)ovHide();S.mode='learn';S.lv=LEVELS['1B'].learn.findIndex(l=>l.titr==='wa');buildModes();buildLv();loadLevel();document.getElementById('goBtn').click();if(S.ov!=='sketch')return 'no sketch';
       const r=document.querySelector('.skrow input[data-i="2"]');r.value='9';r.dispatchEvent(new Event('input'));if(document.getElementById('skV2').textContent!=='9.0')return 'slider';document.getElementById('skGo').click();if(!S.titr.sk||S.titr.sk[2]!==9)return 'sketch not kept';
       S.titr.skShow=true;S.curveKey='';drawCurve();const h=skResult();return /of 4 points close/.test(h)&&(h.match(/<li>/g)||[]).length===4?true:'sketch result'})()`); ok(sk === true, tag + ': sketch ' + sk); }
@@ -197,6 +199,7 @@ async function run() {
     ok(rv === true, tag + ': review ' + rv);
     const sl = await page.evaluate(`(()=>{if(S.ov)ovHide();J.sk={};S.sess={};const q=cardPH();askCard(q,{title:'t'});document.getElementById('numIn').value=String(q.num.toFixed(q.dp+1));cardCheck();ovHide();return (J.sk.ph||'')==='0'?true:'slip not in skills: '+JSON.stringify(J.sk)})()`);
     ok(sl === true, tag + ': ' + sl);
+    { const bad = await page.evaluate('[...new Set(window.__ovBad||[])]'); ok(bad.length === 0, tag + ': layout: ' + bad.slice(0, 8).join(' | ')); }
     ok(errs.length === 0, tag + ': console errors: ' + errs.slice(0, 3).join(' | '));
     await ctx.close();
   }

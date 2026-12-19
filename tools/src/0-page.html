@@ -181,7 +181,8 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 @media(max-width:700px){.ov .scene{max-height:96px}.ov .por{width:64px;height:64px}.app{padding:10px}.hero{padding:12px 14px}.subtitle{display:none}.logo{width:64px;flex-basis:64px}
  #practice{padding:12px 10px}.toprow h2{font-size:21px}.stat{min-width:58px;padding:4px 6px}.stat b{font-size:18px}.hud{gap:6px;margin:8px 0 6px}
  .goal{font-size:14px;flex-basis:100%;min-height:42px}.meter{padding:4px 10px}.meter .ph{font-size:19px}.nopt{font-size:14.5px}
- .ov{bottom:auto;min-height:100%}.ov .box{max-height:none}.stage.ovopen{overflow:visible;z-index:7}}
+ .ov{bottom:auto;min-height:100%}.ov .box{max-height:none}.stage.ovopen{overflow:visible;z-index:7}
+ #practice.ovopen{overflow:visible;z-index:7;min-width:0;max-width:100%}.prtab .setbtns{white-space:normal;text-align:center}.prtab .setbtns button{display:block;margin:0 auto 4px;white-space:nowrap}}
 @media(max-width:380px){.nopts{grid-template-columns:1fr}.nopt{min-height:46px}.actrow{grid-template-columns:1fr 1fr}.actrow #mainBtn{grid-column:1/-1}}
 /* v2.2: tap-the-curve cards, number keys, curve table, ER Cases, Final Exam, light mode */
 .ptwrap{margin:6px 0 2px}.stage .ptcv,.ptcv{position:static;inset:auto;display:block;width:100%;height:190px;border:2px solid #e3e8ee;border-radius:12px;background:#fff;touch-action:manipulation;cursor:crosshair}.ptcv:focus-visible{outline:3px solid #6a4fc4;outline-offset:2px}
@@ -224,7 +225,12 @@ body.proj .nopts{counter-reset:o}body.proj .nopt:before{counter-increment:o;cont
 .zwrap{margin:6px 0}.stage .zcv,.zcv{position:static;inset:auto;display:block;width:100%;height:230px;border-radius:12px}body.proj .stage .zcv{height:340px}.zread{font-size:15px;margin:6px 0;min-height:2.6em;font-variant-numeric:tabular-nums}.zbtns{display:flex;flex-wrap:wrap;gap:8px}.zbtns button{flex:1 1 110px;min-height:46px}
 .ownh{margin:16px 0 4px}.ownhead{display:flex;flex-wrap:wrap;gap:8px 14px;margin:6px 0}.ownhead label{display:flex;align-items:center;gap:6px;font-weight:800}.ownhead select,.ownhead input{min-height:42px;border:2px solid #cfdbe6;border-radius:10px;padding:4px 8px;font:inherit;max-width:100%}
 .ownlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 14px;margin:6px 0}.ownrow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;border-bottom:1px solid #eef2f6;padding:3px 0}.ownrow input{width:58px;min-height:40px;border:2px solid #cfdbe6;border-radius:10px;text-align:center;font:inherit;font-weight:800}
-.ownn{font-weight:800;margin:6px 0}.ownurl code{display:block;word-break:break-all;background:#f3f6f9;border-radius:8px;padding:8px;font-size:13px}
+.ownn{font-weight:800;margin:6px 0}
+.btjoinf{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:800;font-size:14px}.btjoinf input{width:7.5em;min-height:44px;font:inherit;font-size:16px;text-transform:uppercase;letter-spacing:.08em;text-align:center;border:2px solid #cfdbe6;border-radius:10px}.btjoinf button{min-height:44px}
+.btopt span{font-size:1.15em;font-weight:800}body.proj .btopt span{font-size:1.6em}body.proj .btopt i{font-size:1.5em}
+.ownbtns{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}.ownbtns button{flex:1 1 180px}.ownbtns a{font-weight:800}
+.ownrow input,#sbPair,#indSel,.ownhead select,.ownhead input{font-size:16px}  /* 16px or iOS zooms the page on focus */
+#ovBox input:not([type=range]):not([type=checkbox]),#ovBox select,#ovBox textarea{font-size:max(16px,1em)}.ownurl code{display:block;word-break:break-all;background:#f3f6f9;border-radius:8px;padding:8px;font-size:13px}
 .btjoin{display:flex;flex-wrap:wrap;gap:16px;align-items:center}.btqr{width:180px;max-width:42vw;background:#fff;border-radius:12px}.btqr svg{display:block;width:100%;height:auto}.btcode{font-size:clamp(40px,8vw,76px);font-weight:900;letter-spacing:.12em;margin:4px 0;color:#2d3341}.btwho{font-size:16px}
 .btopts{display:grid;gap:8px;margin:10px 0}.btopt{position:relative;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 12px;border:2px solid #dfe6ee;border-radius:12px;padding:10px 12px;background:#fff;overflow:hidden}.btopt i{font-style:normal;font-weight:900;font-size:1.2em;background:#2d3341;color:#fff;border-radius:8px;padding:2px 9px}
 .btopt .btbar{grid-column:1/-1;height:8px;background:#eef2f6;border-radius:6px;overflow:hidden}.btopt .btbar b{display:block;height:100%;width:0;background:#8b9bb0;transition:width .6s}.btopt small{font-weight:800;font-variant-numeric:tabular-nums}
@@ -252,7 +258,7 @@ body.btphone>*:not(#btPhone){display:none!important}body.btphone{background:#f4f
  <path d="M66 40h10M68 40v10l-8 16a4 4 0 0 0 4 6h14a4 4 0 0 0 4-6l-8-16V40" fill="#fff" stroke="#7b5cc4" stroke-width="3" stroke-linejoin="round"/><path d="M62 62h22l2 4a4 4 0 0 1-4 6H64a4 4 0 0 1-4-6z" fill="#ad8cce"/></svg></div>
 </section>
 <ol class="dd-steps" aria-label="How to play"><li><i>1</i><span>Tap a pad to build</span></li><li><i>2</i><span>Answer to earn the tower</span></li><li><i>3</i><span>Keep pH in the <b>band</b></span></li></ol>
-<div class="dd-help"><span id="tourSlot"></span><details class="dd-tips"><summary>More tips</summary><ul>
+<div class="dd-help"><span id="tourSlot"></span><form class="btjoinf" id="joinF" autocomplete="off"><label for="joinIn">📡 Class Battle code</label><input id="joinIn" maxlength="8" autocapitalize="characters" spellcheck="false" placeholder="ABC12" aria-describedby="joinMsg"><button type="submit" class="dd-btn-quiet">Join</button><span id="joinMsg" class="bad" aria-live="polite"></span></form><details class="dd-tips"><summary>More tips</summary><ul>
  <li>New here? <b>Buffer School</b>, then <b>Siege Levels</b>, then <b>Endless Siege</b>.</li>
  <li>🟠 Acid towers catch OH⁻. 🔵 Base towers catch H₃O⁺. 🟣 Buffer towers catch both.</li>
  <li>Each catch turns HA into A⁻ (or back). A tower that runs out of one side lets that kind through: <b>buffer capacity</b>.</li>

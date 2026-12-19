@@ -40,7 +40,7 @@ const TOUR_STEPS=[['#coursePick','Pick your class. CHEM 1B adds Henderson–Hass
  ['#curveBox','The pH curve: the purple line is how this beaker’s pH changes as acid or base gets in; the dashed line is plain water. The red dot is where you are now. 📋 Table lists the same numbers as a table.'],
  ['#viewOpts','🎨 Pick the beaker’s indicator: does it change color inside your band? 👁️ Color-safe switches the towers to colors that are easy to tell apart. 🪶 Light mode turns off extra effects so older phones run smoothly (it turns on by itself on a slow phone). 🔬 Zoom (or tap the beaker) shows the buffer one particle at a time. Under the beaker, the indicator’s color is named in words.'],
  ['#actRow','Start each wave here. 💡 Hint shows where to build. 💥 Blast is a strong acid or base: powerful, but extra overshoots.'],
- ['.sidecol','The reaction log shows every catch as an equation.'],['#refPanel','Reference: towers, strong acids and bases, the pH math and Dr. Dan’s method cards.'],['#journey','Your XP, level, 🔥 day streak, skill bars (⭐ = mastered) and badges.'],['#classBoard','🏆 Class board: join with your class code to compare today’s Daily Siege and this week’s waves. You choose to join; only a nickname shows.']];
+ ['.sidecol','The reaction log shows every catch as an equation.'],['#refPanel','Reference: towers, strong acids and bases, the pH math and Dr. Dan’s method cards.'],['#journey','Your XP, level, 🔥 day streak, skill bars (⭐ = mastered) and badges.'],['#joinF','📡 In class, your teacher may run a Class Battle on the big screen. Type the code here (or scan the QR code) to answer each tower card on your phone.'],['#classBoard','🏆 Class board: join with your class code to compare today’s Daily Siege and this week’s waves. You choose to join; only a nickname shows.']];
 
 /* ================================ ENGINE ================================ */
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -468,12 +468,12 @@ function buildPads(){$('pads').innerHTML=PADS.map(([x,y],i)=>`<button type="butt
 
 /* ---------- overlays (cards pause the game) ---------- */
 const cbTxt=h=>ui.cb?h.replace(/🟢/g,'🔵'):h;   /* color-safe mode: base towers are blue */
-function ovShow(h,kind){h=cbTxt(h);if(!S.ov){const a=document.activeElement;S.opener=a&&a!==document.body&&!$('ovBox').contains(a)?a:null}S.ov=kind||'box';S.ovAt=performance.now();$('pads').inert=true;$('actRow').inert=true;$('ovBox').innerHTML=h;$('ov').classList.remove('hidden');$('stage').classList.add('ovopen');$('mainBtn').disabled=true;
+function ovShow(h,kind){h=cbTxt(h);if(!S.ov){const a=document.activeElement;S.opener=a&&a!==document.body&&!$('ovBox').contains(a)?a:null}S.ov=kind||'box';S.ovAt=performance.now();$('pads').inert=true;$('actRow').inert=true;$('ovBox').innerHTML=h;$('ov').classList.remove('hidden');$('stage').classList.add('ovopen');$('practice').classList.add('ovopen');$('mainBtn').disabled=true;
  if(window.ddView)setTimeout(()=>{try{ddView.reveal($('ovBox'),{block:'nearest',keep:$('stage'),margin:BM})}catch(e){}},30);
  setTimeout(()=>{if(!S.ov)return;const f=$('ovBox').querySelector('.num,.dd-btn,.nopt,.kind');if(f&&!('ontouchstart' in window))f.focus({preventScroll:true});else if(!$('ovBox').contains(document.activeElement))$('ovBox').focus({preventScroll:true})},60)}
 /* a fast double tap must not answer the card that just opened under the finger */
 $('ovBox').addEventListener('click',e=>{if(e.isTrusted&&performance.now()-(S.ovAt||0)<350&&e.target.closest('button')){e.stopPropagation();e.preventDefault()}},true);
-function ovHide(){S.ov=null;$('ov').classList.add('hidden');$('stage').classList.remove('ovopen');$('ovBox').innerHTML='';S.card=null;$('pads').inert=false;$('actRow').inert=false;hud();
+function ovHide(){S.ov=null;$('ov').classList.add('hidden');$('stage').classList.remove('ovopen');$('practice').classList.remove('ovopen');$('ovBox').innerHTML='';S.card=null;$('pads').inert=false;$('actRow').inert=false;hud();
  /* phones: the Start button below the board must not stay under Safari's bottom bar */
  if(BM>12&&window.ddView&&S.G&&S.G.state==='prep')try{ddView.reveal($('actRow'),{block:'nearest',keep:$('stage'),margin:BM})}catch(e){}
  setTimeout(()=>{const o=S.opener;if(!S.ov&&o&&document.contains(o)&&!o.disabled&&!('ontouchstart' in window))o.focus({preventScroll:true})},0)}
@@ -1051,7 +1051,7 @@ function ownForm(){const c=$('ownC').value;$('ownList').innerHTML=OWN_K[c].map(k
  $('ownMake').onclick=()=>{const n=tot();if(!n)return $('ownOut').innerHTML='<p class="bad">Pick at least 1 question.</p>';if(n>OWN_MAX)return $('ownOut').innerHTML=`<p class="bad">${OWN_MAX} questions at most.</p>`;
   const code=[...$('ownList').querySelectorAll('input')].filter(i=>+i.value>0).map(i=>i.dataset.k+Math.floor(+i.value)).join('.'),t=ownTitle($('ownT').value),cls=params.get('class');
   const u=`${location.href.split(/[?#]/)[0]}?course=${c}&own=${code}${t?'&t='+encodeURIComponent(t):''}${cls?'&class='+encodeURIComponent(cls):''}`;
-  $('ownOut').innerHTML=`<p class="ownurl"><code>${esc(u)}</code></p><div class="setbtns"><button type="button" class="dd-btn" id="ownCopy">📋 Copy link</button> <a href="${esc(u)}">Open</a></div>`;
+  $('ownOut').innerHTML=`<p class="ownurl"><code>${esc(u)}</code></p><div class="ownbtns"><button type="button" class="dd-btn" id="ownCopy">📋 Copy link</button><a href="${esc(u)}">Open the set ↗</a></div>`;
   $('ownCopy').onclick=()=>{try{navigator.clipboard.writeText(u).then(()=>toast('Link copied.'),()=>toast(u,8000))}catch(e){toast(u,8000)}}}}
 
 /* ---------- 📡 Class Battle (v2.3): the projector runs the siege; each card goes to the students' phones, and the class's % right decides it ----------
@@ -1138,6 +1138,7 @@ if(!matchMedia('(max-width:1000px)').matches){$('journey').open=true}
 S.ind=IND[ui.ind]?ui.ind:'uni';S.lite=!!ui.lite;document.body.classList.toggle('lite',S.lite);setPal();viewOpts();
 $('cvTab').hidden=!ui.cvTab;$('cvTabBtn').setAttribute('aria-expanded',!!ui.cvTab);$('cvTabBtn').onclick=()=>{const b=$('cvTab');b.hidden=!b.hidden;ui.cvTab=!b.hidden;saveUI();$('cvTabBtn').setAttribute('aria-expanded',ui.cvTab);curveTable()};
 $('setsLink').onclick=e=>{e.preventDefault();setsPanel()};
+$('joinF').onsubmit=e=>{e.preventDefault();const c=$('joinIn').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<4){$('joinMsg').textContent='Type the code on the big screen.';$('joinIn').focus();return}location.href=btJoinURL(c)};
 if(PROJ){document.body.classList.add('proj');$('projBar').hidden=false;$('projRep').onclick=projReport;$('projBat').onclick=btHost;$('projExit').onclick=e=>{e.preventDefault();params.delete('project');location.search=params.toString()};if(!params.get('mode'))S.mode='daily'}
 const JOIN=params.get('join');
 if(JOIN)btPhone(JOIN);else{buildModes();buildCourses();buildLv();buildRef();renderJ();fit();loadLevel();requestAnimationFrame(loop);boardInit()}
