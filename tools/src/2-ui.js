@@ -527,7 +527,7 @@ function askCard(q,o){o=o||{};if(S.bt&&S.bt.live&&!o.local)return btAsk(q,o);S.c
  if($('kPad')){const n=$('numIn'),ins=v=>{if(n.disabled)return;const a=n.selectionStart==null?n.value.length:n.selectionStart,b=n.selectionEnd==null?a:n.selectionEnd;
    if(v==='del'){const k=a===b?Math.max(0,a-1):a;n.value=n.value.slice(0,k)+n.value.slice(b);n.setSelectionRange(k,k)}else{n.value=n.value.slice(0,a)+v+n.value.slice(b);n.setSelectionRange(a+v.length,a+v.length)}kPrev()};
   $('kPad').querySelectorAll('button').forEach(b=>{b.addEventListener('pointerdown',e=>e.preventDefault());b.onclick=()=>ins(b.dataset.ins)});n.addEventListener('input',kPrev)}
- /* typed cards: calc.v1.js adds its Calculator button next to the .dd-hint button by itself */
+ /* typed cards: calc.v2.js adds its Calculator button next to the .dd-hint button by itself */
 }
 /* the typed number, read back in scientific notation */
 function kPrev(){const n=$('numIn'),e=$('kPrev');if(!n||!e)return;const m=n.value.replace(/\s/g,'').match(/^(-?\d*\.?\d+)[eE]([-+]?\d+)$/);e.innerHTML=m?`You typed <b>${m[1].replace('-','−')} × 10<sup>${m[2].replace('+','').replace('-','−')}</sup></b>`:''}

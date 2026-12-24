@@ -38,7 +38,7 @@ Level results (win or fail, leaks, stars) go to the class report through track.j
 Every wrong pick explains itself, then shows Dr. Dan's class method card (`methods.v1.js`: acid.strong, acid.conj, acid.buffer, acid.pH, acid.invLog, acid.reactions). pH answers follow the decimal-places rule (the sig figs in [H₃O⁺] become the decimal places in pH).
 
 - Deep links: `?course=3A|1B`, `?mode=learn|lab|siege|er|field|endless|daily|check|final`, `?set=<id>` (assignable sets), `?try=<card kind>` (one card, from vet.html), `&level=N`, `?mute=1`.
-- Shared files from the live site: itsdrdan.css, chemparse.v2, tour.v2, calc.v1, mathfmt.v1, track.js, icons, embed.js (ddView), party.v1, methods.v1; present.js from finalexam.
+- Shared files from the live site: itsdrdan.css, chemparse.v2, tour.v2, calc.v2, mathfmt.v1, track.js, icons, embed.js (ddView), party.v1, methods.v1; present.js from finalexam.
 - Ka values: OpenStax Chemistry 2e, Appendix H (acids) and Appendix I (bases, Ka = Kw/Kb). Blood uses pKa 6.10 for H₂CO₃/HCO₃⁻ at body temperature, as Proton Swap! does.
 
 ## Source
